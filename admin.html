@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Britney · Administración</title>
+<link rel="stylesheet" href="inventario.css">
+<script src="config.js" defer></script><script src="catalogo.js" defer></script><script src="cloud.js" defer></script><script src="stock.js" defer></script><script src="vendor/qrcode.js" defer></script><script src="catalog-editor-core.js" defer></script><script src="catalog-editor.js" defer></script><script src="inventario.js" defer></script><script src="admin-auth.js" defer></script>
+</head>
+<body data-mode="online">
+<header class="inv-header"><div><span class="inv-brand" id="admin-brand">Britney</span><p>Gestión de inventario</p></div><nav class="admin-nav"><a href="index.html" class="inv-link">← Volver a la tienda</a><button id="logoutAdmin" type="button" class="logout-button" hidden>Cerrar sesión</button></nav></header>
+<section class="login-wrap" id="loginPanel">
+  <div class="login-card">
+    <div class="login-kicker">BRITNEY · ADMINISTRACIÓN</div><h1>Bienvenido</h1>
+    <p>Inicia sesión para registrar productos y gestionar el inventario de la tienda.</p>
+    <form id="adminLogin" method="post" action="#">
+      <label for="adminEmail">Correo electrónico</label><input id="adminEmail" type="email" autocomplete="username" placeholder="tu correo" required disabled>
+      <label for="adminPassword">Contraseña</label><input id="adminPassword" type="password" autocomplete="current-password" required disabled>
+      <button id="adminLoginSubmit" type="submit" class="primary" disabled>Iniciar sesión</button>
+    </form>
+    <p id="loginStatus" role="status" class="login-status">Comprobando configuración…</p>
+    <a href="index.html" class="login-back">Volver al catálogo</a>
+  </div>
+</section>
+<main id="adminMain" hidden>
+<div class="heading"><div><h1>Catálogo e inventario</h1><p>Agrega productos, administra existencias y registra ventas confirmadas.</p></div><div class="heading-actions"><button class="secondary" id="scanOpen" type="button">Leer código QR</button><button class="primary" id="addItem" type="button">+ Nuevo producto</button><button class="secondary" id="export">Descargar respaldo</button><button class="primary" id="publishOnline" type="button">Publicar en tienda</button></div></div>
+<div class="notice online-notice"><div><strong>Administración online.</strong> Los cambios se guardan en la tienda al pulsar <strong>Publicar en tienda</strong>.<br><span id="adminAccount"></span></div><label class="demo-toggle"><input type="checkbox" id="catalogDemoOnline"> Mostrar aviso de catálogo de ejemplo</label></div>
+<div class="metrics" aria-live="polite"><div><span>Modelos</span><strong id="m-models">0</strong></div><div><span>Unidades registradas</span><strong id="m-units">0</strong></div><div class="warning-metric"><span>Stock bajo</span><strong id="m-low">0</strong></div><div class="danger-metric"><span>Modelos agotados</span><strong id="m-out">0</strong></div></div>
+<div class="toolbar"><label>Buscar modelo<input type="search" id="query" placeholder="Nombre, referencia o código QR"></label><label>Categoría<select id="category"><option value="">Todas</option></select></label><label>Disponibilidad<select id="availability"><option value="">Todos</option><option value="in">Disponible</option><option value="low">Stock bajo</option><option value="out">Agotado</option></select></label><div class="import-wrap"><label class="import-btn" for="importFile">Importar catálogo actualizado</label><input id="importFile" type="file" accept=".js,.json" hidden></div></div>
+<p class="status" id="status" role="status">Agrega productos o edita las unidades, ventas y reposiciones en las fichas.</p>
+<div id="catalog-list" class="catalog-list"></div><div id="adminPagination" class="admin-pagination" hidden><span id="adminCount"></span><button class="secondary" id="adminMore" type="button">Mostrar más productos</button></div>
+<template id="empty"><p class="empty">No se encontraron modelos con esos filtros.</p></template>
+<section id="help" class="help"><h2>Cómo actualizar tu tienda</h2><ol><li>Agrega un artículo nuevo o pulsa <strong>Leer código QR</strong>.</li><li>Completa los datos, fotografía y stock. Guarda el producto.</li><li>Pulsa <strong>Publicar en tienda</strong> para aplicar los cambios.</li><li>Utiliza <strong>Descargar respaldo</strong> para guardar una copia del listado.</li></ol><p>El catálogo actualizado se carga al entrar o recargar la tienda. Los pedidos por correo no reservan ni descuentan unidades reales: registra las ventas confirmadas desde este panel.</p></section>
+</main>
+<dialog id="productEditor" class="admin-dialog" aria-labelledby="editorTitle">
+  <div class="dialog-head"><h2 id="editorTitle">Nuevo producto</h2><button class="dialog-close" id="closeEditor" type="button" aria-label="Cerrar">×</button></div>
+  <form id="productForm" class="editor-form">
+    <div class="editor-grid">
+      <label>Referencia / SKU *<input id="itemId" required maxlength="64" placeholder="BRI-00037"></label>
+      <label>Código QR o de barras asociado<input id="itemQR" maxlength="512" placeholder="Escanea o escribe el código"></label>
+      <label class="wide">Nombre del producto *<input id="itemName" required maxlength="160" placeholder="Ej. Pulsera de acero"></label>
+      <label>Categoría *<input id="itemCategory" required maxlength="80" list="categoryOptions" placeholder="Elige o escribe una categoría nueva"><datalist id="categoryOptions"></datalist></label>
+      <label>Tipo o subcategoría<input id="itemType" maxlength="80" list="typeOptions" placeholder="Ej. Pulseras"><datalist id="typeOptions"></datalist></label>
+      <label>Público<select id="itemGender"><option>Unisex</option><option>Mujer</option><option>Hombre</option></select></label>
+      <label>Precio (USD) *<input id="itemPrice" type="number" min="0" step="0.01" max="99999999" required placeholder="0.00"></label>
+      <label>Tallas, separadas por coma<input id="itemSizes" placeholder="S, M, L"></label>
+      <label>Colores, separados por coma<input id="itemColors" placeholder="Negro, Blanco"></label>
+      <label class="wide">Descripción<textarea id="itemDesc" rows="3" maxlength="1500" placeholder="Material, características y detalles del producto"></textarea></label>
+    </div>
+    <section class="editor-section"><h3>Fotografía</h3><div class="image-editor"><div class="image-preview" id="imagePreview"><span>Sin fotografía</span></div><div><label class="file-btn" for="itemImageFile">Cargar foto</label><input type="file" id="itemImageFile" accept="image/jpeg,image/png,image/webp,image/avif" hidden><label>O pega una URL HTTPS / ruta assets<input id="itemImageURL" placeholder="https://..."></label><button type="button" class="text-action" id="removeImage">Quitar fotografía</button><p class="small-help" id="imageStatus">Las fotos cargadas se comprimen y quedan incluidas en catálogo.js.</p></div></div></section>
+    <section class="editor-section"><h3>Existencias</h3><label>Control de stock<select id="itemMode"><option value="total">Una cantidad total para el modelo</option><option value="variants">Por talla y color</option></select></label><label id="totalStockLabel">Unidades iniciales<input type="number" id="itemStock" min="0" max="999999" step="1" value="0"></label><div id="itemVariantSection" hidden><p class="small-help">Indica las unidades de cada combinación.</p><div id="itemVariantRows" class="variant-editor"></div></div></section>
+    <p id="editorError" class="status error" role="alert" hidden></p>
+    <div class="dialog-actions"><button class="secondary" id="cancelEditor" type="button">Cancelar</button><button class="primary" id="saveItem" type="submit">Guardar producto</button></div>
+  </form>
+</dialog>
+<dialog id="scanDialog" class="admin-dialog scan-dialog" aria-labelledby="scanTitle">
+ <div class="dialog-head"><h2 id="scanTitle">Leer código QR</h2><button type="button" id="closeScan" class="dialog-close" aria-label="Cerrar">×</button></div>
+ <div class="scan-body">
+ <p>Escanea la etiqueta con un lector USB, pega el texto del QR o utiliza la cámara. Si el código ya existe, se abrirá su inventario.</p>
+ <form id="scanForm" class="scan-form"><label>Código leído<input id="scanInput" autocomplete="off" placeholder="Escanea aquí o escribe una referencia" required></label><button class="primary" type="submit">Buscar / registrar</button></form>
+ <div class="scan-actions"><button type="button" id="startCamera" class="secondary">Abrir cámara</button><label class="file-btn" for="qrImage">Leer foto de QR</label><input type="file" id="qrImage" accept="image/*" hidden></div>
+ <video id="qrVideo" playsinline autoplay muted hidden></video><button type="button" id="stopCamera" class="secondary" hidden>Detener cámara</button>
+ <p class="status" id="scanStatus" role="status">La lectura con cámara o fotografía requiere un navegador compatible y permisos de cámara. El lector USB y el código escrito no los requieren.</p>
+ </div>
+</dialog>
+<dialog id="labelDialog" class="admin-dialog label-dialog" aria-labelledby="labelTitle">
+ <div class="dialog-head"><h2 id="labelTitle">Etiqueta QR</h2><button type="button" id="closeLabel" class="dialog-close" aria-label="Cerrar">×</button></div>
+ <div class="label-body"><h3 id="labelProduct"></h3><canvas id="qrCanvas" aria-label="Código QR del producto"></canvas><strong id="labelCode"></strong><p class="small-help">Escanea esta etiqueta desde el inventario de Britney para encontrar el modelo.</p><button type="button" class="primary" id="downloadQR">Descargar QR en PNG</button></div>
+</dialog>
+</body>
+</html>
