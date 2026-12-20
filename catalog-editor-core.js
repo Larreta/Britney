@@ -23,8 +23,50 @@ window.BRITNEY_CATALOG=(()=>{
     base.searchParams.set("producto",id);
     return base.href;
   }
+  // El QR de registro lleva datos explícitos; un código normal no contiene precio ni nombre.
+  const dataPrefix="BRITNEY-DATA:";
+  function registrationData(raw){
+    const text=str(raw);
+    if(!text.startsWith(dataPrefix)&&!text.startsWith("{"))return null;
+    let data;
+    try{data=JSON.parse(text.startsWith(dataPrefix)?text.slice(dataPrefix.length):text);}
+    catch{throw Error("QR de registro inválido: no contiene JSON válido.");}
+    if(!data||typeof data!=="object"||Array.isArray(data)||typeof data.id!=="string"||!validId(str(data.id)))throw Error("El QR de registro requiere una referencia válida.");
+    const fields={id:code(data.id),codigoQR:text};
+    for(const [key,max] of Object.entries({nombre:160,categoria:80,tipo:80,detalle:1500,imagen:512})){
+      if(data[key]===undefined)continue;
+      if(typeof data[key]!=="string"||str(data[key]).length>max)throw Error("Dato inválido en el QR: "+key+".");
+      fields[key]=str(data[key]);
+    }
+    if(fields.imagen&&!safeImage(fields.imagen))throw Error("La fotografía del QR no tiene una ruta válida.");
+    if(data.precio!==undefined){
+      if(typeof data.precio!=="number"||!Number.isFinite(data.precio)||data.precio<0||data.precio>99999999)throw Error("Precio inválido en el QR.");
+      fields.precio=data.precio;
+    }
+    if(data.publico!==undefined){
+      if(!["Mujer","Hombre","Unisex"].includes(data.publico))throw Error("Público inválido en el QR.");
+      fields.publico=data.publico;
+    }
+    for(const key of ["tallas","colores"]){
+      if(data[key]===undefined)continue;
+      if(!Array.isArray(data[key])||data[key].length>30||data[key].some(x=>typeof x!=="string"||!str(x)||x.includes(",")||x.length>80))throw Error("Lista inválida en el QR: "+key+".");
+      fields[key]=data[key].map(str).join(", ");
+    }
+    if(data.mode!==undefined&&!["total","variants"].includes(data.mode))throw Error("Control de stock inválido en el QR.");
+    fields.mode=data.mode||"total";
+    return fields;
+  }
+  const completeRegistration=d=>Boolean(d&&d.nombre&&d.categoria&&d.precio!==undefined&&d.mode==="total");
+  function registrationCode(p){
+    const data={id:p.id,nombre:p.nombre,categoria:p.categoria,precio:p.precio,publico:p.publico,tipo:p.tipo,tallas:p.tallas,colores:p.colores,mode:Array.isArray(p.inventario)?"variants":"total"};
+    // ASCII para compatibilidad con el codificador QR existente. No incluir stock ni fotos.
+    const raw=dataPrefix+JSON.stringify(data).replace(/[^\x20-\x7e]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));
+    if(raw.length>512)throw Error("Los datos básicos superan el máximo de 512 caracteres del QR de registro.");
+    return raw;
+  }
   const scanCode=x=>{
     const raw=str(x);
+    try{const data=registrationData(raw);if(data)return data.id;}catch{}
     if(/^BRITNEY:/i.test(raw)){try{return decodeURIComponent(raw.slice(8));}catch{return raw.slice(8);}}
     try{
       const base=storeURL(),link=new URL(raw);
@@ -74,5 +116,5 @@ window.BRITNEY_CATALOG=(()=>{
     }else p.stock=integer(fields.stock);
     return p;
   }
-  return {str,code,unique,validId,safeImage,productURL,scanCode,findCode,nextId,draftFromCode,fromFields};
+  return {str,code,unique,validId,safeImage,productURL,scanCode,findCode,nextId,draftFromCode,fromFields,registrationData,completeRegistration,registrationCode};
 })();

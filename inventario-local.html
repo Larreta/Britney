@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Britney · Inventario local</title>
-<link rel="stylesheet" href="inventario.css?v=qr2">
-<script src="config.js?v=qr2" defer></script><script src="catalogo.js" defer></script><script src="stock.js" defer></script><script src="vendor/qrcode.js" defer></script><script src="catalog-editor-core.js?v=qr2" defer></script><script src="catalog-editor.js?v=qr2" defer></script><script src="inventario.js" defer></script>
+<link rel="stylesheet" href="inventario.css?v=qr3">
+<script src="config.js?v=qr2" defer></script><script src="catalogo.js" defer></script><script src="stock.js" defer></script><script src="vendor/qrcode.js" defer></script><script src="catalog-editor-core.js?v=qr3" defer></script><script src="catalog-editor.js?v=qr3" defer></script><script src="inventario.js?v=qr3" defer></script>
 </head>
 <body data-mode="local">
 <header class="inv-header"><div><span class="inv-brand" id="admin-brand">Britney</span><p>Gestión de inventario</p></div><a href="#help" class="inv-link">Cómo publicar los cambios</a></header>
@@ -44,16 +44,20 @@
 <dialog id="scanDialog" class="admin-dialog scan-dialog" aria-labelledby="scanTitle">
  <div class="dialog-head"><h2 id="scanTitle">Leer código QR</h2><button type="button" id="closeScan" class="dialog-close" aria-label="Cerrar">×</button></div>
  <div class="scan-body">
- <p>Escanea la etiqueta con un lector USB, pega el texto del QR o utiliza la cámara. Si el código ya existe, se abrirá su inventario.</p>
- <form id="scanForm" class="scan-form"><label>Código leído<input id="scanInput" autocomplete="off" placeholder="Escanea aquí o escribe una referencia" required></label><button class="primary" type="submit">Buscar / registrar</button></form>
+ <p>Escanea una etiqueta o pega el código desde cualquier lector QR. Elige qué hacer con el producto.</p>
+ <div class="scan-settings"><label>Modo de lectura<select id="scanMode"><option value="consult">Consultar</option><option value="entry">Entrada +</option><option value="sale">Venta −</option></select></label><label id="scanQtyLabel" hidden>Unidades por lectura<input id="scanQty" type="number" min="1" max="999999" step="1" value="1"></label></div>
+ <p id="scanModeHelp" class="small-help">Consulta los datos sin modificar el stock.</p>
+ <form id="scanForm" class="scan-form"><label>Código leído<input id="scanInput" autocomplete="off" maxlength="512" placeholder="Escanea aquí o escribe una referencia" required></label><button class="primary" id="scanSubmit" type="submit">Consultar</button></form>
  <div class="scan-actions"><button type="button" id="startCamera" class="secondary">Abrir cámara</button><label class="file-btn" for="qrImage">Leer foto de QR</label><input type="file" id="qrImage" accept="image/*" hidden></div>
  <video id="qrVideo" playsinline autoplay muted hidden></video><button type="button" id="stopCamera" class="secondary" hidden>Detener cámara</button>
+ <div id="scanPending" class="scan-pending" hidden><strong id="scanPendingName"></strong><p id="scanPendingInfo"></p><label id="scanVariantLabel" hidden>Talla y color<select id="scanVariant"></select></label><div class="scan-actions"><button id="scanConfirm" type="button" class="primary">Confirmar</button><button id="scanCancel" type="button" class="secondary">Cancelar</button></div></div>
+ <p id="scanCount" class="scan-count" hidden></p>
  <p class="status" id="scanStatus" role="status">La lectura con cámara o fotografía requiere un navegador compatible y permisos de cámara. El lector USB y el código escrito no los requieren.</p>
  </div>
 </dialog>
 <dialog id="labelDialog" class="admin-dialog label-dialog" aria-labelledby="labelTitle">
  <div class="dialog-head"><h2 id="labelTitle">Etiqueta QR</h2><button type="button" id="closeLabel" class="dialog-close" aria-label="Cerrar">×</button></div>
- <div class="label-body"><h3 id="labelProduct"></h3><canvas id="qrCanvas" aria-label="Código QR del producto"></canvas><strong id="labelCode"></strong><p class="small-help" id="labelHelp"></p><a id="labelPublicLink" class="label-public-link" target="_blank" rel="noopener noreferrer" hidden>Ver ficha pública ↗</a><p id="labelPublishNote" class="small-help" hidden>Si el producto es nuevo, publica los cambios antes de compartir o imprimir su QR.</p><button type="button" class="primary" id="downloadQR">Descargar QR en PNG</button></div>
+ <div class="label-body"><h3 id="labelProduct"></h3><canvas id="qrCanvas" aria-label="Código QR del producto"></canvas><strong id="labelCode"></strong><p class="small-help" id="labelHelp"></p><a id="labelPublicLink" class="label-public-link" target="_blank" rel="noopener noreferrer" hidden>Ver ficha pública ↗</a><p id="labelPublishNote" class="small-help" hidden>Si el producto es nuevo, publica los cambios antes de compartir o imprimir su QR.</p><button type="button" class="primary" id="downloadQR">Descargar QR en PNG</button><button type="button" class="secondary" id="toggleRegistrationQR">Generar QR de registro</button></div>
 </dialog>
 </body>
 </html>

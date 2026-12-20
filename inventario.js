@@ -34,7 +34,7 @@ function render(){
  $("adminCount").textContent="Mostrando "+Math.min(filtered.length,adminLimit)+" de "+filtered.length+" productos";
  $("catalog-list").innerHTML=filtered.slice(0,adminLimit).map(p=>{
   const n=S.total(p);
-  return '<details class="product-row" data-id="'+escape(p.id)+'" '+(opened.has(p.id)?'open':'')+'><summary><span class="summary-main"><strong>'+escape(p.nombre)+'</strong><small>'+escape(p.id)+' · '+escape(p.categoria)+'</small></span><span class="total-badge '+state(n)+'" data-total="'+escape(p.id)+'">'+escape(label(n))+'</span></summary><div class="variants"><div class="product-tools"><button class="secondary" type="button" data-admin-edit="'+escape(p.id)+'">Editar producto</button><button class="secondary" type="button" data-admin-qr="'+escape(p.id)+'">Generar QR</button></div><p class="variants-head">'+(S.hasVariants(p)?"Stock por talla y color":"Stock compartido para el modelo")+'</p>'+inventoryRows(p).map((v,i)=>'<div class="variant-row" data-row="'+i+'" data-product-id="'+escape(p.id)+'"><div><span class="label">Talla</span><br>'+escape(v.talla)+'</div><div><span class="label">Color</span><br>'+escape(v.color)+'</div><label>Unidades<input class="stock-input '+(v.stock===0?'zero':'')+'" type="number" min="0" step="1" max="999999" value="'+v.stock+'" aria-label="Unidades de '+escape(p.nombre)+' '+escape(v.talla)+' '+escape(v.color)+'"></label><div class="variant-actions"><input type="number" class="op-qty" min="1" max="999999" step="1" value="1" aria-label="Cantidad de operación"><button type="button" data-action="sale">Venta −</button><button type="button" data-action="restock">Entrada +</button></div></div>').join("")+'</div></details>';
+  return '<details class="product-row" data-id="'+escape(p.id)+'" '+(opened.has(p.id)?'open':'')+'><summary><span class="summary-main"><strong>'+escape(p.nombre)+'</strong><small>'+escape(p.id)+' · '+escape(p.categoria)+' · $'+Number(p.precio).toFixed(2)+'</small></span><span class="total-badge '+state(n)+'" data-total="'+escape(p.id)+'">'+escape(label(n))+'</span></summary><div class="variants"><div class="product-tools"><button class="secondary" type="button" data-admin-edit="'+escape(p.id)+'">Editar producto</button><button class="secondary" type="button" data-admin-qr="'+escape(p.id)+'">Generar QR</button></div><p class="variants-head">'+(S.hasVariants(p)?"Stock por talla y color":"Stock compartido para el modelo")+'</p>'+inventoryRows(p).map((v,i)=>'<div class="variant-row" data-row="'+i+'" data-product-id="'+escape(p.id)+'"><div><span class="label">Talla</span><br>'+escape(v.talla)+'</div><div><span class="label">Color</span><br>'+escape(v.color)+'</div><label>Unidades<input class="stock-input '+(v.stock===0?'zero':'')+'" type="number" min="0" step="1" max="999999" value="'+v.stock+'" aria-label="Unidades de '+escape(p.nombre)+' '+escape(v.talla)+' '+escape(v.color)+'"></label><div class="variant-actions"><input type="number" class="op-qty" min="1" max="999999" step="1" value="1" aria-label="Cantidad de operación"><button type="button" data-action="sale">Venta −</button><button type="button" data-action="restock">Entrada +</button></div></div>').join("")+'</div></details>';
  }).join("")||'<p class="empty">No se encontraron modelos con esos filtros.</p>';
  document.querySelectorAll(".product-row").forEach(d=>d.addEventListener("toggle",()=>{if(d.open)opened.add(d.dataset.id);else opened.delete(d.dataset.id);}));
 }
@@ -128,7 +128,20 @@ function locate(id){
  const entry=[...document.querySelectorAll(".product-row")].find(d=>d.dataset.id===id);
  if(entry)entry.scrollIntoView({behavior:"smooth",block:"center"});
 }
-editor=window.BRITNEY_EDITOR.init({items:()=>items,message,locate,save(p,editingId){
+function adjustStock(id,mode,qty,index=0){
+ const p=items.find(x=>x.id===id);
+ if(!p)throw Error("Producto no encontrado.");
+ if(!["entry","sale"].includes(mode)||!Number.isSafeInteger(qty)||qty<1||qty>999999)throw Error("Indica una cantidad entera entre 1 y 999999.");
+ const row=inventoryRows(p)[index];
+ if(!row)throw Error("Selecciona una talla y un color válidos.");
+ const next=row.stock+(mode==="entry"?qty:-qty);
+ if(next<0)throw Error("No hay suficientes unidades. Stock disponible: "+row.stock+".");
+ if(next>999999)throw Error("La cantidad excede el máximo de 999999 unidades.");
+ if(!update(p,index,next))throw Error("No se pudo actualizar el stock.");
+ render();
+ return {stock:next,total:S.total(p),row};
+}
+editor=window.BRITNEY_EDITOR.init({items:()=>items,message,locate,adjustStock,online,save(p,editingId){
  const next=items.slice();
  if(editingId){const i=next.findIndex(x=>x.id===editingId);if(i<0)throw Error("No se encontró el producto que estás editando.");next[i]=p;}
  else next.push(p);

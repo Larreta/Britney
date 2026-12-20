@@ -60,3 +60,17 @@ button,input,select{font:inherit;border-radius:4px;}button{cursor:pointer;}butto
 .login-kicker{font-size:11px;font-weight:700;letter-spacing:2px;color:var(--accent);margin-bottom:18px}.login-card h1{font-size:43px;margin-bottom:12px}.login-card>p{color:var(--muted);line-height:1.6}.login-card form{display:grid;gap:9px;margin-top:24px}.login-card form label{font-size:12px;font-weight:600}.login-card form input{width:100%;border:1px solid var(--line);padding:12px;background:#fff;margin-bottom:8px;min-height:46px;color:var(--ink)}.login-card form button{margin-top:6px}.login-status{font-size:13px;margin-top:18px!important;overflow-wrap:anywhere}.login-status.error{color:#9b3636}.login-back{display:inline-block;color:var(--accent);margin-top:14px;font-size:13px;font-weight:600;text-decoration:none}.online-notice{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.demo-toggle{display:flex;align-items:center;gap:7px}.status.success{color:#25663e}.demo-toggle input{accent-color:#6a4f38}.login-demo{margin-top:16px}.login-demo .secondary{text-decoration:none}
 
 .label-public-link{display:inline-block;margin:10px 0 2px;color:var(--accent);font-weight:600;text-decoration:underline;overflow-wrap:anywhere;}
+
+/* Escaneo rápido: consulta, ingreso o venta. */
+.scan-settings{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:8px;}
+.scan-settings label,.scan-pending label{font-size:12px;font-weight:600;display:block;color:var(--ink);}
+.scan-settings select,.scan-settings input,.scan-pending select{display:block;width:100%;min-height:42px;padding:9px 10px;margin-top:5px;border:1px solid var(--line);background:#fff;color:var(--ink);}
+.scan-settings label:has(select){grid-column:auto;}
+.scan-pending{background:#f7f6f2;border:1px solid var(--line);padding:14px;border-radius:5px;margin:12px 0;}
+.scan-pending p{margin:6px 0 10px;color:var(--muted);}
+.scan-pending .scan-actions{margin:12px 0 0;}
+.scan-count{border-top:1px solid var(--line);padding-top:10px;font-weight:600;}
+.scan-body .status.success{color:#25663e;background:#e8f3ea;padding:10px;border-radius:4px;}
+.scan-body .status.error{color:#a33;background:#fff5f5;padding:10px;border-radius:4px;}
+#toggleRegistrationQR{display:block;margin:10px auto 0;}
+@media(max-width:400px){.scan-settings{grid-template-columns:1fr;}}
