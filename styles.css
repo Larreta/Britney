@@ -84,3 +84,6 @@ dialog{border:0;padding:0;color:var(--ink);background:white;max-width:calc(100% 
 .admin-access:hover{background:#f4f0e9;border-color:#9c8b77}.admin-lock{display:inline-block;width:10px;height:9px;border:1.5px solid currentColor;border-radius:2px;position:relative;margin-top:4px;flex-shrink:0}.admin-lock::before{content:"";position:absolute;width:6px;height:5px;left:.5px;top:-6px;border:1.5px solid currentColor;border-bottom:0;border-radius:4px 4px 0 0}
 @media(max-width:680px){.admin-access{font-size:10px;padding:6px;gap:5px}.header-actions{gap:9px}.admin-lock{display:none}.header-inner .wordmark{font-size:23px}}
 @media(max-width:360px){.header-inner{width:calc(100% - 20px)}.header-actions{gap:5px}.admin-access{padding:5px;font-size:9px}}
+
+.qr-notice:not([hidden]){margin:16px auto;line-height:1.5;}
+.detail-copy .demo-note{margin:10px 0;font-size:12px;}
