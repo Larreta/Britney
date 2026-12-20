@@ -161,7 +161,7 @@ if(online){
     try{
       validate(items);
       version=await publish({items,version,demo:demoBox.checked});
-      dirty=false;message("Catálogo publicado correctamente. Versión "+version+". Los clientes lo verán al volver a cargar la tienda.","success");
+      dirty=false;message("Los cambios del catálogo se guardaron y publicaron correctamente.","success");
     }catch(err){message("No se publicó: "+err.message,"error");}
     finally{publishing=false;publishButton.disabled=false;$("adminMain").inert=false;$("logoutAdmin").disabled=false;}
   });
