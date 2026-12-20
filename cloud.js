@@ -108,5 +108,16 @@ window.BRITNEY_CLOUD=(()=>{
     if(!Number.isSafeInteger(result))throw Error("No se pudo verificar la versión nueva. Recarga el catálogo.");
     return result;
   }
-  return {requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish};
+  // Configuración visual separada: no reemplaza ni modifica el catálogo.
+  async function readTheme(){
+    const rows=await request("/rest/v1/britney_theme?id=eq.1&select=version,data");
+    if(!Array.isArray(rows)||rows.length!==1||!Number.isSafeInteger(rows[0].version))throw Error("La configuración de apariencia aún no está disponible.");
+    return rows[0];
+  }
+  async function saveTheme({data,version}){
+    const result=await request("/rest/v1/rpc/britney_publish_theme",{method:"POST",auth:true,body:{expected_version:version,new_theme:data}});
+    if(!Number.isSafeInteger(result))throw Error("No se pudo verificar la apariencia guardada. Recarga la página.");
+    return result;
+  }
+  return {requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme};
 })();

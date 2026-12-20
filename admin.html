@@ -2,9 +2,10 @@
 <html lang="es">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#42152E">
 <title>Britney · Administración</title>
-<link rel="stylesheet" href="inventario.css?v=qr3">
-<script src="config.js?v=qr2" defer></script><script src="catalogo.js" defer></script><script src="cloud.js" defer></script><script src="stock.js" defer></script><script src="vendor/qrcode.js" defer></script><script src="catalog-editor-core.js?v=qr3" defer></script><script src="catalog-editor.js?v=qr3" defer></script><script src="inventario.js?v=qr3" defer></script><script src="admin-auth.js" defer></script>
+<link rel="stylesheet" href="inventario.css?v=theme1">
+<script src="config.js?v=qr2" defer></script><script src="catalogo.js" defer></script><script src="cloud.js?v=theme1" defer></script><script src="theme.js?v=theme1" defer></script><script src="stock.js" defer></script><script src="vendor/qrcode.js" defer></script><script src="catalog-editor-core.js?v=qr3" defer></script><script src="catalog-editor.js?v=qr3" defer></script><script src="inventario.js?v=qr3" defer></script><script src="admin-auth.js" defer></script>
 </head>
 <body data-mode="online">
 <header class="inv-header"><div><span class="inv-brand" id="admin-brand">Britney</span><p>Gestión de inventario</p></div><nav class="admin-nav"><a href="index.html" class="inv-link">← Volver a la tienda</a><button id="logoutAdmin" type="button" class="logout-button" hidden>Cerrar sesión</button></nav></header>
@@ -23,7 +24,7 @@
   </div>
 </section>
 <main id="adminMain" hidden>
-<div class="heading"><div><h1>Catálogo e inventario</h1><p>Agrega productos, administra existencias y registra ventas confirmadas.</p></div><div class="heading-actions"><button class="secondary" id="scanOpen" type="button">Leer código QR</button><button class="primary" id="addItem" type="button">+ Nuevo producto</button><button class="secondary" id="export">Descargar respaldo</button><button class="primary" id="publishOnline" type="button">Publicar en tienda</button></div></div>
+<div class="heading"><div><h1>Catálogo e inventario</h1><p>Agrega productos, administra existencias y registra ventas confirmadas.</p></div><div class="heading-actions"><button class="secondary appearance-button" id="appearanceOpen" type="button">Apariencia</button><button class="secondary" id="scanOpen" type="button">Leer código QR</button><button class="primary" id="addItem" type="button">+ Nuevo producto</button><button class="secondary" id="export">Descargar respaldo</button><button class="primary" id="publishOnline" type="button">Publicar en tienda</button></div></div>
 <div class="notice online-notice"><div><strong>Administración online.</strong> Los cambios se guardan en la tienda al pulsar <strong>Publicar en tienda</strong>.<br><span id="adminAccount"></span></div><label class="demo-toggle"><input type="checkbox" id="catalogDemoOnline"> Mostrar aviso de catálogo de ejemplo</label></div>
 <div class="metrics" aria-live="polite"><div><span>Modelos</span><strong id="m-models">0</strong></div><div><span>Unidades registradas</span><strong id="m-units">0</strong></div><div class="warning-metric"><span>Stock bajo</span><strong id="m-low">0</strong></div><div class="danger-metric"><span>Modelos agotados</span><strong id="m-out">0</strong></div></div>
 <div class="toolbar"><label>Buscar modelo<input type="search" id="query" placeholder="Nombre, referencia o código QR"></label><label>Categoría<select id="category"><option value="">Todas</option></select></label><label>Disponibilidad<select id="availability"><option value="">Todos</option><option value="in">Disponible</option><option value="low">Stock bajo</option><option value="out">Agotado</option></select></label><div class="import-wrap"><label class="import-btn" for="importFile">Importar catálogo actualizado</label><input id="importFile" type="file" accept=".js,.json" hidden></div></div>
@@ -70,6 +71,32 @@
 <dialog id="labelDialog" class="admin-dialog label-dialog" aria-labelledby="labelTitle">
  <div class="dialog-head"><h2 id="labelTitle">Etiqueta QR</h2><button type="button" id="closeLabel" class="dialog-close" aria-label="Cerrar">×</button></div>
  <div class="label-body"><h3 id="labelProduct"></h3><canvas id="qrCanvas" aria-label="Código QR del producto"></canvas><strong id="labelCode"></strong><p class="small-help" id="labelHelp"></p><a id="labelPublicLink" class="label-public-link" target="_blank" rel="noopener noreferrer" hidden>Ver ficha pública ↗</a><p id="labelPublishNote" class="small-help" hidden>Si el producto es nuevo, publica los cambios antes de compartir o imprimir su QR.</p><button type="button" class="primary" id="downloadQR">Descargar QR en PNG</button><button type="button" class="secondary" id="toggleRegistrationQR">Generar QR de registro</button></div>
+</dialog>
+<dialog id="appearanceDialog" class="admin-dialog theme-dialog" aria-labelledby="appearanceTitle">
+  <div class="dialog-head"><h2 id="appearanceTitle">Apariencia de Britney</h2><button type="button" class="dialog-close" id="closeAppearance" aria-label="Cerrar">×</button></div>
+  <form id="themeForm" class="theme-form">
+    <div class="theme-layout">
+      <section class="theme-controls">
+        <label class="theme-preset">Paletas profesionales<select id="themePreset"></select></label>
+        <div id="themeColors" class="theme-colors"></div>
+        <button type="button" class="text-action" id="themeReset">Restaurar colores originales</button>
+      </section>
+      <section class="theme-preview-wrap" aria-label="Vista previa de la tienda">
+        <h3>Vista previa</h3>
+        <div class="theme-preview" id="themePreview">
+          <div class="theme-preview-header">Britney<span>Catálogo</span></div>
+          <div class="theme-preview-hero"><div><small>MODA Y ACCESORIOS</small><strong>El estilo es tuyo.</strong><span class="theme-preview-cta">Ver colección</span></div><img src="assets/hero.webp" alt="Portada de moda"></div>
+          <div class="theme-preview-products"><strong>Nuestros catálogos</strong><div class="theme-preview-cards">
+            <div><img src="assets/producto-01.webp" alt="Cadena de muestra"><span>Cadena dorada Aura</span><b>$12.50</b><small>8 disponibles</small></div>
+            <div><img src="assets/producto-02.webp" alt="Cadena de muestra"><span>Cadena acero Urban</span><b>$14.90</b><small>2 disponibles</small></div>
+          </div></div>
+          <div class="theme-preview-footer">Britney · Moda y accesorios</div>
+        </div>
+      </section>
+    </div>
+    <p class="status" id="themeStatus" role="status"></p>
+    <div class="dialog-actions"><button type="button" class="secondary" id="themeCancel">Cerrar</button><button type="submit" class="primary" id="themeSave">Publicar apariencia</button></div>
+  </form>
 </dialog>
 </body>
 </html>
