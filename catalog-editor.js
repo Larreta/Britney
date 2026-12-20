@@ -3,7 +3,7 @@ window.BRITNEY_EDITOR=(()=>{
 const C=window.BRITNEY_CATALOG,S=window.STOCK,L=window.BRITNEY_LOOKUP;
 const $=id=>document.getElementById(id),esc=v=>String(v??"").replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[x]);
 function init(api){
- let editingId=null,imageSrc="",rowMemory=new Map(),imageBusy=false,photoSession=0,stream=null,scanSession=0,activeLabel=null,registrationLabel=false,pending=null,searching=false,lookupGeneration=0,ops=0,entered=0,sold=0;
+ let editingId=null,imageSrc="",rowMemory=new Map(),imageBusy=false,photoSession=0,stream=null,scanSession=0,activeLabel=null,activeVariant=null,registrationLabel=false,pending=null,searching=false,lookupGeneration=0,ops=0,entered=0,sold=0;
  const editor=$("productEditor"),scanner=$("scanDialog"),label=$("labelDialog");
  function populateCategories(){
   $("categoryOptions").innerHTML=[...new Set(api.items().map(p=>p.categoria))].map(x=>'<option value="'+esc(x)+'"></option>').join("");
@@ -98,7 +98,7 @@ function init(api){
  const scanControls=["scanMode","scanQty","scanInput","scanSubmit","startCamera","qrImage","lookupFile","lookupTemplate"];
  function lockScan(locked){for(const id of scanControls)$(id).disabled=locked;}
  function clearPending(){
-  lookupGeneration++;searching=false;pending=null;$("scanPending").hidden=true;$("scanVariantLabel").hidden=true;$("scanVariant").innerHTML="";
+  lookupGeneration++;searching=false;pending=null;$("scanPending").hidden=true;$("scanVariantLabel").hidden=true;$("scanVariant").innerHTML="";$("scanVariant").disabled=false;
   $("scanLookupFields").hidden=true;$("lookupUseImage").checked=false;
   for(const id of ["lookupSourceLink","lookupSearchWeb","lookupImageLink"]){$(id).removeAttribute("href");}
   lockScan(false);
@@ -158,12 +158,17 @@ function init(api){
   $("scanCount").textContent=ops+" operaciones · "+entered+" entradas · "+sold+" ventas. "+pendingNote();
  }
  function scanAgain(){clearPending();$("scanInput").value="";$("scanInput").focus();count();}
- function setPending(action,p,qty){
-  pending={action,p,qty};$("scanPending").hidden=false;
+ function setPending(action,p,qty,exact=null){
+  pending={action,p,qty,exact};$("scanPending").hidden=false;
   $("scanPendingName").textContent=p.nombre+" · "+price(p);
   $("scanPendingInfo").textContent=action==="create"?"Nuevo producto · "+p.categoria+" · "+qty+" unidades iniciales. Confirma que los datos son correctos.":(action==="entry"?"Entrada de ":"Venta de ")+qty+" unidades. Selecciona la variante.";
-  const variant=action!=="create";
+  const variant=action!=="create"&&!exact;
+  if(exact){
+   const available=S.variant(p,exact.talla,exact.color);
+   $("scanPendingInfo").textContent=(action==="entry"?"Entrada de ":"Venta de ")+qty+" unidades · Talla: "+exact.talla+" · Color: "+exact.color+" · "+(S.hasVariants(p)?"Stock de la variante: ":"Stock compartido: ")+available+".";
+  }
   $("scanVariantLabel").hidden=!variant;
+  $("scanVariant").disabled=Boolean(exact);
   $("scanVariant").innerHTML=variant?'<option value="">Elige talla y color</option>'+S.sizes(p).flatMap(t=>S.colors(p).map(c=>({t,c}))).map(({t,c},i)=>'<option value="'+i+'">'+esc(t)+" / "+esc(c)+" · Stock: "+S.variant(p,t,c)+'</option>').join(""):"";
   $("scanVariant").value="";
   $("scanConfirm").textContent=action==="create"?"Registrar producto":"Confirmar "+(action==="entry"?"entrada":"venta");
@@ -171,11 +176,12 @@ function init(api){
   scanStatus("Confirma antes de continuar.");
   $(variant?"scanVariant":"scanConfirm").focus();
  }
- function adjust(p,action,qty,index=0){
+ function adjust(p,action,qty,index=0,exact=null){
   const result=api.adjustStock(p.id,action,qty,index);
   ops++;if(action==="entry")entered+=qty;else sold+=qty;
   scanAgain();
-  scanStatus((action==="entry"?"+":"−")+qty+" · "+p.nombre+" · "+price(p)+(S.hasVariants(p)?" · "+result.row.talla+" / "+result.row.color:"")+" · Stock actual: "+result.stock+".","success");
+  const v=exact||(S.hasVariants(p)?result.row:null);
+  scanStatus((action==="entry"?"+":"−")+qty+" · "+p.nombre+" · "+price(p)+(v?" · "+v.talla+" / "+v.color:"")+" · "+(v&&!S.hasVariants(p)?"Stock compartido: ":"Stock actual: ")+result.stock+".","success");
  }
  function scanText(text){
   if(pending||searching){scanStatus(searching?"Espera la consulta del código.":"Confirma o cancela la operación pendiente.","error");return;}
@@ -185,6 +191,17 @@ function init(api){
   if(raw.length>512){scanStatus("El código es demasiado largo (máximo 512 caracteres).","error");return;}
   try{
    const data=C.registrationData(raw),action=mode(),qty=action==="consult"?0:quantity();
+   const exact=C.variantFromCode(raw);
+   if(exact){
+    const p=api.items().find(x=>C.code(x.id)===C.code(exact.id));
+    if(!p)throw Error("El modelo de este QR ya no está registrado.");
+    if(!C.hasVariant(p,exact))throw Error("La talla o el color de este QR no existe en el producto actual. No se modificó el stock.");
+    if(action==="consult"){
+     scanner.close();api.locate(p.id,exact);
+     api.message("QR de variante: "+p.nombre+" · "+price(p)+" · Talla: "+exact.talla+" · Color: "+exact.color+" · "+(S.hasVariants(p)?"Stock de la variante: ":"Stock compartido: ")+S.variant(p,exact.talla,exact.color)+".");
+    }else setPending(action,p,qty,exact);
+    return;
+   }
    const known=findKnown(raw);
    if(known){
     if(action==="consult"){scanner.close();api.locate(known.id);api.message("Código reconocido: "+known.nombre+" · "+price(known)+" · Stock: "+S.total(known)+".");return;}
@@ -214,6 +231,13 @@ function init(api){
     if(findKnown(p.codigoQR)||api.items().some(x=>C.code(x.id)===C.code(p.id)))throw Error("El producto ya está registrado.");
     api.save(p,null);ops++;entered+=qty;scanAgain();
     scanStatus("Registrado: "+p.nombre+" · "+price(p)+" · Stock: "+qty+".","success");
+   }else if(pending.exact){
+    const exact=pending.exact;
+    p=api.items().find(x=>x.id===p.id);
+    if(!C.hasVariant(p,exact))throw Error("La variante ya no está disponible. Cancela y vuelve a escanear.");
+    const index=S.hasVariants(p)?C.choices(p).findIndex(v=>v.talla===exact.talla&&v.color===exact.color):0;
+    if(index<0)throw Error("Variante no encontrada.");
+    adjust(p,action,qty,index,exact);
    }else{
     const selected=$("scanVariant").value;
     if(selected==="")throw Error("Selecciona la talla y el color.");
@@ -275,37 +299,57 @@ function init(api){
   }catch(err){if(session===scanSession)$("scanStatus").textContent=err.message||"No se pudo leer la foto.";}
   finally{img?.close?.();if(url)URL.revokeObjectURL(url);e.target.value="";}
  });
- function qrLabel(p,registration=false){
+ function qrLabel(p,registration=false,variant=null){
   try{
-   const publicLink=registration?null:C.productURL(p.id),text=registration?C.registrationCode(p):publicLink||"BRITNEY:"+encodeURIComponent(p.id);
+   if(variant&&!C.hasVariant(p,variant))throw Error("La talla o el color no están registrados.");
+   if(variant)registration=false;
+   const publicLink=registration?null:variant?C.variantURL(p.id,variant.talla,variant.color):C.productURL(p.id);
+   const text=variant?C.variantCode(p.id,variant.talla,variant.color):registration?C.registrationCode(p):publicLink||"BRITNEY:"+encodeURIComponent(p.id);
    const matrix=window.BRITNEY_QR.matrix(text),size=matrix.length,quiet=4,scale=8,canvas=$("qrCanvas");
    canvas.width=canvas.height=(size+quiet*2)*scale;const ctx=canvas.getContext("2d");
    ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#000";
    matrix.forEach((row,y)=>row.forEach((on,x)=>{if(on)ctx.fillRect((x+quiet)*scale,(y+quiet)*scale,scale,scale);}));
-   activeLabel=p;registrationLabel=registration;
-   $("labelTitle").textContent=registration?"QR de registro":"Etiqueta QR";
+   activeLabel=p;activeVariant=variant;registrationLabel=registration;
+   $("downloadQR").disabled=false;
+   $("labelTitle").textContent=variant?"Etiqueta QR de variante":registration?"QR de registro":"Etiqueta QR";
+   $("toggleRegistrationQR").hidden=Boolean(variant);
    $("toggleRegistrationQR").textContent=registration?"Volver al QR público":"Generar QR de registro";
-   $("labelProduct").textContent=p.nombre;$("labelCode").textContent=p.id;
+   $("labelProduct").textContent=p.nombre;$("labelCode").textContent=p.id+(variant?" · Talla: "+variant.talla+" · Color: "+variant.color:"");
    const link=$("labelPublicLink"),help=$("labelHelp");
    link.hidden=!publicLink;
    if(publicLink){
     link.href=publicLink;
-    help.textContent="Escanea con la cámara del celular para ver la ficha, el precio y las existencias publicadas. El mismo QR sirve para identificar este modelo en el inventario.";
+    help.textContent=variant?"Este QR abre la talla y el color indicados y los identifica en el inventario. "+(S.hasVariants(p)?"Consulta las existencias publicadas de esta combinación.":"Este modelo utiliza stock compartido; la disponibilidad no se separa por variante."):"Escanea con la cámara del celular para ver la ficha, el precio y las existencias publicadas. El mismo QR sirve para identificar este modelo en el inventario.";
     $("labelPublishNote").hidden=false;
    }else if(registration){
     link.removeAttribute("href");help.textContent="QR interno con referencia, nombre, categoría, precio y variantes. Escanéalo desde el inventario para prellenar un alta. No incluye fotografía, descripción ni las unidades de stock; utiliza la cantidad definida al escanear.";
     $("labelPublishNote").hidden=true;
    }else{
-    link.removeAttribute("href");help.textContent="QR interno de inventario. Configura la URL pública de la tienda para que también abra la ficha del producto.";
+    link.removeAttribute("href");help.textContent=(variant?"QR interno de esta talla y color. ":"QR interno de inventario. ")+"Configura la URL pública de la tienda para que también abra la ficha del producto.";
     $("labelPublishNote").hidden=true;
    }
    if(!label.open)label.showModal();
-  }catch(err){api.message("No se pudo generar el QR: "+err.message,"error");if(label.open) $("labelHelp").textContent="No se pudo generar el QR solicitado: "+err.message;}
+  }catch(err){activeLabel=null;activeVariant=null;$("downloadQR").disabled=true;api.message("No se pudo generar el QR: "+err.message,"error");if(label.open) $("labelHelp").textContent="No se pudo generar el QR solicitado: "+err.message;}
  }
- $("toggleRegistrationQR").addEventListener("click",()=>{if(activeLabel)qrLabel(activeLabel,!registrationLabel);});
+ $("toggleRegistrationQR").addEventListener("click",()=>{if(activeLabel&&!activeVariant)qrLabel(activeLabel,!registrationLabel);});
  $("closeLabel").addEventListener("click",()=>label.close());
  $("downloadQR").addEventListener("click",()=>{
-  if(!activeLabel)return;const a=document.createElement("a");a.href=$("qrCanvas").toDataURL("image/png");a.download=(registrationLabel?"Britney-QR-registro-":"Britney-QR-")+activeLabel.id.replace(/[^A-Za-z0-9._-]/g,"_")+".png";document.body.appendChild(a);a.click();a.remove();
+  if(!activeLabel)return;
+  const a=document.createElement("a"),qr=$("qrCanvas");
+  let image=qr;
+  if(activeVariant){
+   // Una etiqueta legible también fuera de la pantalla; no incluir el stock ni el precio, que cambian.
+   const out=document.createElement("canvas"),size=qr.width;
+   out.width=Math.max(size,560);out.height=size+150;
+   const ctx=out.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,out.width,out.height);
+   ctx.drawImage(qr,Math.floor((out.width-size)/2),0);
+   ctx.fillStyle="#111";ctx.textAlign="center";
+   const lines=[activeLabel.nombre,activeLabel.id,"Talla: "+activeVariant.talla+" · Color: "+activeVariant.color];
+   lines.forEach((line,i)=>{ctx.font=(i===0?"bold 22px":i===2?"bold 23px":"19px")+" Arial";ctx.fillText(line,out.width/2,size+30+i*35,out.width-24);});
+   image=out;
+  }
+  const safe=v=>String(v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9._-]/g,"_").slice(0,80);
+  a.href=image.toDataURL("image/png");a.download=(registrationLabel?"Britney-QR-registro-":"Britney-QR-")+safe(activeLabel.id)+(activeVariant?"-Talla-"+safe(activeVariant.talla)+"-Color-"+safe(activeVariant.color):"")+".png";document.body.appendChild(a);a.click();a.remove();
  });
  document.addEventListener("visibilitychange",()=>{if(document.hidden)stopCam();});
  window.addEventListener("pagehide",stopCam);

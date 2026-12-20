@@ -1,7 +1,8 @@
 "use strict";
 (async()=>{
 // A QR link requests the exact product, after the updated public catalog has loaded.
-const requestedProduct = new URLSearchParams(location.search).get("producto");
+const requestedParams=new URLSearchParams(location.search);
+const requestedProduct=requestedParams.get("producto");
 const qrNotice=document.getElementById("qrNotice");
 function qrMessage(message){
   if(!qrNotice)return;
@@ -156,22 +157,22 @@ function renderProducts(){
   }).join("");
   document.querySelectorAll("#genderFilters .chip").forEach(b=>{const active=b.dataset.gender===gender;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));});
 }
-function showProduct(id){
+function showProduct(id,initialVariant=null){
   const p=byId[id];if(!p)return;
   const colorOptions=colors(p).map(c=>'<option value="'+e(c)+'">'+e(c)+'</option>').join("");
   const related=products.filter(item=>item.categoria===p.categoria&&item.id!==id).slice(0,4);
   const relatedHTML=related.length?'<section class="related-models"><div class="related-heading"><h3>Otros modelos de '+e(p.categoria.toLowerCase())+'</h3><button class="text-link" type="button" data-model-catalog="'+e(p.categoria)+'">Ver catálogo completo ↗</button></div><div class="related-grid">'+related.map(item=>'<button class="related-card" data-product="'+e(item.id)+'" type="button" aria-label="Ver modelo '+e(item.nombre)+'">'+photo(item)+'<strong>'+e(item.nombre)+'</strong><span>'+money(item.precio)+'</span>'+stockBadge(item)+'</button>').join("")+'</div></section>':"";
   $("productDetail").innerHTML='<div class="detail-layout">'+photo(p)+'<div class="detail-copy"><span class="eyebrow">'+e(p.categoria)+' · '+e(p.publico)+'</span><h2 id="detailName">'+e(p.nombre)+'</h2><p class="model-ref">Referencia: '+e(p.id)+'</p><span class="product-price">'+money(p.precio)+'</span><p class="description">'+e(p.detalle)+'</p>'+(config.catalogoDemo?'<p class="demo-note">Producto de catálogo de ejemplo.</p>':'')+'<form id="addForm"><div class="stock-detail" id="stockDetail" role="status" aria-live="polite"></div><label>Color<select id="selectedColor">'+colorOptions+'</select></label><label>Talla<select id="selectedSize" required></select></label><label>Cantidad<input class="detail-quantity" id="selectedQuantity" type="number" min="1" max="99" step="1" value="1" required></label><button class="btn btn-dark" id="addProductButton" type="submit">Añadir a mi bolsa <span>+</span></button></form><p class="detail-note">Las existencias mostradas corresponden al último catálogo publicado. Tu solicitud no reserva unidades.</p></div></div>'+relatedHTML;
-  function refreshSizes(){
+  function refreshSizes(scannedSize=null){
     const color=$("selectedColor").value||colors(p)[0];
     const previous=$("selectedSize").value;
     const single=sizes(p).length===1;
     $("selectedSize").innerHTML=(single?"":'<option value="">Selecciona tu talla</option>')+sizes(p).map(size=>{
       const qty=S.remaining(p,cart,size,color),recorded=S.variant(p,size,color);
       const label=size+(recorded===0?' — Agotado':qty===0?' — Agotado (en tu bolsa)':S.hasVariants(p)?' — '+qty+' disp.':'');
-      return '<option value="'+e(size)+'" '+(qty===0?'disabled':'')+'>'+e(label)+'</option>';
+      return '<option value="'+e(size)+'" '+(qty===0&&size!==scannedSize?'disabled':'')+'>'+e(label)+'</option>';
     }).join("");
-    $("selectedSize").value=single?sizes(p)[0]:(sizes(p).includes(previous)&&S.remaining(p,cart,previous,color)>0?previous:"");
+    $("selectedSize").value=scannedSize!==null&&sizes(p).includes(scannedSize)?scannedSize:single?sizes(p)[0]:(sizes(p).includes(previous)&&S.remaining(p,cart,previous,color)>0?previous:"");
     updateAvailability();
   }
   function updateAvailability(){
@@ -182,8 +183,9 @@ function showProduct(id){
     const state=stockState(available);
     let message=state.label;
     if(recorded>0&&available===0)message="Agotado · Todas las unidades disponibles ya están en tu bolsa.";
-    else if(available>0&&selected&&S.hasVariants(p))message+=" en esta talla y color";
+    else if(selected&&S.hasVariants(p))message+=" en esta talla y color";
     else if(available>0&&!selected)message+=" en total. Selecciona una talla.";
+    if(selected&&!S.hasVariants(p)&&window.BRITNEY_CATALOG.choices(p).length>1)message+=" · Stock compartido del modelo.";
     $("stockDetail").className="stock-detail "+state.kind;
     $("stockDetail").textContent=message;
     const existing=cart.find(x=>x.id===id&&x.size===size&&x.color===color);
@@ -195,9 +197,10 @@ function showProduct(id){
     $("addProductButton").disabled=max===0;
     $("addProductButton").textContent=available===0?"Agotado":max===0?(selected?"Límite de cantidad alcanzado":"Selecciona una talla"):"Añadir a mi bolsa +";
   }
-  $("selectedColor").addEventListener("change",refreshSizes);
+  $("selectedColor").addEventListener("change",()=>refreshSizes());
   $("selectedSize").addEventListener("change",updateAvailability);
-  refreshSizes();
+  if(initialVariant)$("selectedColor").value=initialVariant.color;
+  refreshSizes(initialVariant?initialVariant.talla:null);
   $("addForm").addEventListener("submit",event=>{
     event.preventDefault();
     const size=$("selectedSize").value,color=$("selectedColor").value,qty=Number($("selectedQuantity").value);
@@ -319,9 +322,13 @@ renderProducts();renderCart();if(cartAdjusted)notify("Actualizamos tu bolsa seg�
 if(requestedProduct!==null){
   const valid=/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(requestedProduct);
   if(valid&&Object.hasOwn(byId,requestedProduct)){
-    if(qrNotice)qrNotice.hidden=true;
-    document.title=byId[requestedProduct].nombre+" | "+config.nombre;
-    showProduct(requestedProduct);
+    try{
+      const exact=window.BRITNEY_CATALOG.selectionFromParams(requestedParams);
+      if(exact&&!window.BRITNEY_CATALOG.hasVariant(byId[requestedProduct],exact))throw Error("La talla o el color de este código QR ya no está disponible. Consulta el modelo desde el catálogo.");
+      if(qrNotice)qrNotice.hidden=true;
+      document.title=byId[requestedProduct].nombre+" | "+config.nombre;
+      showProduct(requestedProduct,exact);
+    }catch(err){qrMessage(err.message);}
   }else{
     qrMessage("Este producto no está disponible en el catálogo publicado. Puedes explorar los demás modelos de Britney.");
   }

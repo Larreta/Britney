@@ -194,3 +194,19 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .palette-stripes{display:grid;grid-template-columns:repeat(4,1fr);height:24px;min-width:0;overflow:hidden;border-radius:3px;border:1px solid var(--theme-border);}
 .palette-title{font-weight:600;min-height:2.7em;white-space:normal;}
 @media(max-width:380px){.palette-grid{grid-template-columns:1fr;}.palette-title{min-height:0;}}
+
+/* Etiquetas individuales, compatibles con todas las apariencias. */
+.variant-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 105px minmax(265px,1.8fr);}
+.variant-actions{flex-wrap:wrap;min-width:0}
+.variant-actions button.variant-qr-button,.shared-qr-buttons button{background:var(--theme-surface);color:var(--theme-brand-surface);border:1px solid var(--theme-control-border);border-radius:6px;font-weight:600;padding:9px 10px;white-space:nowrap}
+.variant-actions button.variant-qr-button:hover,.shared-qr-buttons button:hover{background:var(--theme-tint);color:var(--theme-on-tint);border-color:var(--theme-primary)}
+.shared-qr-list{border-top:1px solid var(--theme-border);padding-top:10px;margin-top:10px}
+.shared-qr-list>summary{font-weight:600;color:var(--theme-brand-surface);font-size:13px;padding:8px 0}
+.shared-qr-buttons{display:flex;flex-wrap:wrap;gap:8px;padding:8px 0}
+.shared-qr-buttons button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.variant-row.qr-target-row{background:var(--theme-tint);outline:2px solid var(--theme-primary);outline-offset:-2px;border-radius:5px;padding-left:6px;padding-right:6px}
+@media(max-width:720px){
+ .variant-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 80px}
+ .variant-actions{grid-column:1/-1;flex-wrap:wrap}
+ .variant-actions button{min-height:38px}
+}

@@ -23,6 +23,48 @@ window.BRITNEY_CATALOG=(()=>{
     base.searchParams.set("producto",id);
     return base.href;
   }
+  // QR por variante. Las etiquetas guardan nombres, no posiciones de una lista ni stock.
+  const variantPrefix="BRITNEY-VARIANT:";
+  const choices=p=>window.STOCK.sizes(p).flatMap(talla=>window.STOCK.colors(p).map(color=>({talla,color})));
+  const hasVariant=(p,v)=>Boolean(p&&v&&window.STOCK.sizes(p).includes(v.talla)&&window.STOCK.colors(p).includes(v.color));
+  function validVariant(v){
+    return v&&typeof v.id==="string"&&validId(v.id)&&typeof v.talla==="string"&&v.talla.length>0&&typeof v.color==="string"&&v.color.length>0;
+  }
+  function selectionFromParams(params){
+    if(!params.has("talla")&&!params.has("color"))return null;
+    const v={id:params.get("producto"),talla:params.get("talla"),color:params.get("color")};
+    if(!["producto","talla","color"].every(k=>params.getAll(k).length===1)||!validVariant(v))throw Error("QR de variante inválido: requiere referencia, talla y color.");
+    return v;
+  }
+  function variantURL(id,talla,color){
+    if(!validVariant({id,talla,color}))throw Error("La variante no tiene datos válidos.");
+    const base=productURL(id);
+    if(!base)return null;
+    const link=new URL(base);
+    link.searchParams.set("talla",talla);link.searchParams.set("color",color);
+    return link.href;
+  }
+  function variantCode(id,talla,color){
+    const link=variantURL(id,talla,color);
+    const raw=link||variantPrefix+encodeURIComponent(JSON.stringify([id,talla,color]));
+    if(raw.length>512)throw Error("Los nombres de talla y color son demasiado largos para este QR (máximo 512 caracteres).");
+    return raw;
+  }
+  function variantFromCode(raw){
+    const text=str(raw);
+    if(text.startsWith(variantPrefix)){
+      let v;
+      try{const arr=JSON.parse(decodeURIComponent(text.slice(variantPrefix.length)));if(Array.isArray(arr)&&arr.length===3)v={id:arr[0],talla:arr[1],color:arr[2]};}
+      catch{}
+      if(!validVariant(v))throw Error("QR de variante inválido.");
+      return v;
+    }
+    let link;
+    try{link=new URL(text);}catch{return null;}
+    const base=storeURL();
+    if(!base||link.origin!==base.origin||![base.pathname,base.pathname+"index.html"].includes(link.pathname)||link.username||link.password)return null;
+    return selectionFromParams(link.searchParams);
+  }
   // El QR de registro lleva datos explícitos; un código normal no contiene precio ni nombre.
   const dataPrefix="BRITNEY-DATA:";
   function registrationData(raw){
@@ -66,6 +108,7 @@ window.BRITNEY_CATALOG=(()=>{
   }
   const scanCode=x=>{
     const raw=str(x);
+    try{const variant=variantFromCode(raw);if(variant)return variant.id;}catch{}
     try{const data=registrationData(raw);if(data)return data.id;}catch{}
     if(/^BRITNEY:/i.test(raw)){try{return decodeURIComponent(raw.slice(8));}catch{return raw.slice(8);}}
     try{
@@ -116,5 +159,5 @@ window.BRITNEY_CATALOG=(()=>{
     }else p.stock=integer(fields.stock);
     return p;
   }
-  return {str,code,unique,validId,safeImage,productURL,scanCode,findCode,nextId,draftFromCode,fromFields,registrationData,completeRegistration,registrationCode};
+  return {str,code,unique,validId,safeImage,productURL,variantURL,variantCode,variantFromCode,selectionFromParams,choices,hasVariant,scanCode,findCode,nextId,draftFromCode,fromFields,registrationData,completeRegistration,registrationCode};
 })();

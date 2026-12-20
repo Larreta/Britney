@@ -1,6 +1,6 @@
 "use strict";
 window.BRITNEY_INIT_INVENTORY=({online=false,version=0,demo=true,publish=undefined}={})=>{
-const S=window.STOCK,config=window.TIENDA;
+const S=window.STOCK,C=window.BRITNEY_CATALOG,config=window.TIENDA;
 const $=id=>document.getElementById(id);
 const escape=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const norm=v=>String(v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -33,8 +33,10 @@ function render(){
  $("adminPagination").hidden=filtered.length<=adminLimit;
  $("adminCount").textContent="Mostrando "+Math.min(filtered.length,adminLimit)+" de "+filtered.length+" productos";
  $("catalog-list").innerHTML=filtered.slice(0,adminLimit).map(p=>{
-  const n=S.total(p);
-  return '<details class="product-row" data-id="'+escape(p.id)+'" '+(opened.has(p.id)?'open':'')+'><summary><span class="summary-main"><strong>'+escape(p.nombre)+'</strong><small>'+escape(p.id)+' · '+escape(p.categoria)+' · $'+Number(p.precio).toFixed(2)+'</small></span><span class="total-badge '+state(n)+'" data-total="'+escape(p.id)+'">'+escape(label(n))+'</span></summary><div class="variants"><div class="product-tools"><button class="secondary" type="button" data-admin-edit="'+escape(p.id)+'">Editar producto</button><button class="secondary" type="button" data-admin-qr="'+escape(p.id)+'">Generar QR</button></div><p class="variants-head">'+(S.hasVariants(p)?"Stock por talla y color":"Stock compartido para el modelo")+'</p>'+inventoryRows(p).map((v,i)=>'<div class="variant-row" data-row="'+i+'" data-product-id="'+escape(p.id)+'"><div><span class="label">Talla</span><br>'+escape(v.talla)+'</div><div><span class="label">Color</span><br>'+escape(v.color)+'</div><label>Unidades<input class="stock-input '+(v.stock===0?'zero':'')+'" type="number" min="0" step="1" max="999999" value="'+v.stock+'" aria-label="Unidades de '+escape(p.nombre)+' '+escape(v.talla)+' '+escape(v.color)+'"></label><div class="variant-actions"><input type="number" class="op-qty" min="1" max="999999" step="1" value="1" aria-label="Cantidad de operación"><button type="button" data-action="sale">Venta −</button><button type="button" data-action="restock">Entrada +</button></div></div>').join("")+'</div></details>';
+  const n=S.total(p),choices=C.choices(p),split=S.hasVariants(p),hasLabels=split||choices.length>1;
+  const qrButton=(v,i,full=false)=>'<button class="variant-qr-button" type="button" data-variant-qr="'+escape(p.id)+'" data-variant-index="'+i+'" aria-label="Generar QR: '+escape(p.nombre)+' · '+escape(v.talla)+' / '+escape(v.color)+'">'+(full?escape(v.talla)+' / '+escape(v.color)+' · QR':'Generar QR')+'</button>';
+  const sharedLabels=!split&&choices.length>1?'<details class="shared-qr-list"><summary>QR individuales por talla y color ('+choices.length+')</summary><p class="small-help">El stock es compartido. Para controlar cada combinación por separado, edita el producto y selecciona stock por talla y color.</p><div class="shared-qr-buttons">'+choices.map((v,i)=>qrButton(v,i,true)).join("")+'</div></details>':"";
+  return '<details class="product-row" data-id="'+escape(p.id)+'" '+(opened.has(p.id)?'open':'')+'><summary><span class="summary-main"><strong>'+escape(p.nombre)+'</strong><small>'+escape(p.id)+' · '+escape(p.categoria)+' · $'+Number(p.precio).toFixed(2)+'</small></span><span class="total-badge '+state(n)+'" data-total="'+escape(p.id)+'">'+escape(label(n))+'</span></summary><div class="variants"><div class="product-tools"><button class="secondary" type="button" data-admin-edit="'+escape(p.id)+'">Editar producto</button><button class="secondary" type="button" data-admin-qr="'+escape(p.id)+'">'+(hasLabels?"QR general":"Generar QR")+'</button></div><p class="variants-head">'+(S.hasVariants(p)?"Stock por talla y color":"Stock compartido para el modelo")+'</p>'+inventoryRows(p).map((v,i)=>'<div class="variant-row" data-row="'+i+'" data-product-id="'+escape(p.id)+'"><div><span class="label">Talla</span><br>'+escape(v.talla)+'</div><div><span class="label">Color</span><br>'+escape(v.color)+'</div><label>Unidades<input class="stock-input '+(v.stock===0?'zero':'')+'" type="number" min="0" step="1" max="999999" value="'+v.stock+'" aria-label="Unidades de '+escape(p.nombre)+' '+escape(v.talla)+' '+escape(v.color)+'"></label><div class="variant-actions"><input type="number" class="op-qty" min="1" max="999999" step="1" value="1" aria-label="Cantidad de operación"><button type="button" data-action="sale">Venta −</button><button type="button" data-action="restock">Entrada +</button>'+(split?qrButton(v,i):"")+'</div></div>').join("")+sharedLabels+'</div></details>';
  }).join("")||'<p class="empty">No se encontraron modelos con esos filtros.</p>';
  document.querySelectorAll(".product-row").forEach(d=>d.addEventListener("toggle",()=>{if(d.open)opened.add(d.dataset.id);else opened.delete(d.dataset.id);}));
 }
@@ -70,6 +72,8 @@ $("catalog-list").addEventListener("click",event=>{
  if(edit&&edit.dataset.adminEdit){const p=items.find(x=>x.id===edit.dataset.adminEdit);if(p)editor.open(p);return;}
  const qr=event.target.closest("[data-admin-qr]");
  if(qr&&qr.dataset.adminQr){const p=items.find(x=>x.id===qr.dataset.adminQr);if(p)editor.qrLabel(p);return;}
+ const vqr=event.target.closest("[data-variant-qr]");
+ if(vqr){const p=items.find(x=>x.id===vqr.dataset.variantQr),v=p&&C.choices(p)[Number(vqr.dataset.variantIndex)];if(v)editor.qrLabel(p,false,v);return;}
  const btn=event.target.closest("[data-action]");if(!btn)return;
  const info=targetData(btn);if(!info)return;
  const input=info.row.querySelector(".stock-input"),opQty=Number(info.row.querySelector(".op-qty").value);
@@ -122,11 +126,16 @@ $("export").addEventListener("click",()=>{
  }catch(err){message("No se pudo exportar: "+err.message,"error");}
 });
 window.addEventListener("beforeunload",event=>{if(dirty){event.preventDefault();event.returnValue="";}});
-function locate(id){
+function locate(id,variant=null){
  $("query").value=id;$("category").value="";$("availability").value="";adminLimit=50;
  opened.add(id);render();
  const entry=[...document.querySelectorAll(".product-row")].find(d=>d.dataset.id===id);
- if(entry)entry.scrollIntoView({behavior:"smooth",block:"center"});
+ if(entry){
+  const p=items.find(x=>x.id===id),index=variant&&p&&S.hasVariants(p)?C.choices(p).findIndex(v=>v.talla===variant.talla&&v.color===variant.color):-1;
+  const row=index>=0?entry.querySelector('[data-row="'+index+'"]'):null;
+  if(row)row.classList.add("qr-target-row");
+  (row||entry).scrollIntoView({behavior:"smooth",block:"center"});
+ }
 }
 function adjustStock(id,mode,qty,index=0){
  const p=items.find(x=>x.id===id);
