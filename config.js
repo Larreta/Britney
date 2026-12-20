@@ -11,5 +11,7 @@ window.TIENDA = {
   umbralStockBajo: 3,
   // Activación opcional de la administración online. Clave pública, nunca secreta.
   supabase: {url: "https://rtchrtlcrcnunoiefadh.supabase.co", publicKey: "sb_publishable_o0p3fWGktT3_Pws_5etBtQ_Ho-bwlrI"},
+  // URL pública estable para las etiquetas impresas. Si cambias de dominio, actualiza esta dirección.
+  urlTiendaPublica: "https://larreta.github.io/Britney/",
   moneda: "USD"
 };

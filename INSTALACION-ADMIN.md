@@ -51,3 +51,19 @@ Referencias oficiales:
 - https://supabase.com/docs/guides/database/postgres/row-level-security
 - https://supabase.com/docs/guides/database/functions
 - https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits
+
+## Recuperación de contraseña por correo
+
+Conserva el usuario existente y su permiso de administrador. No es necesario editar las plantillas predeterminadas ni instalar SMTP para probar la recuperación con el correo autorizado del proyecto.
+
+Abre el archivo de recuperación independiente en tu propio navegador, o la página `recuperar.html` desde un alojamiento HTTPS autorizado. Escribe tu correo, pulsa «Enviar correo de recuperación» y revisa la bandeja. En el mensaje original de Supabase, haz clic derecho en «Reset password» y selecciona «Copiar dirección del enlace», sin abrirlo. Pégalo exclusivamente en la herramienta de recuperación y verifica. Si tu plantilla personalizada envía un código numérico, también se acepta. La herramienta comprueba que el enlace sea de este proyecto, verifica el token de recuperación mediante la API HTTPS de Supabase, valida el permiso de administrador y permite elegir una nueva contraseña.
+
+No compartas enlaces, códigos ni contraseñas. La recuperación en GitHub Pages está deshabilitada. El servicio de correo incluido tiene límites y destinatarios restringidos; si no llega el correo, revisa spam y la configuración SMTP antes de solicitar otro.
+
+## QR público para las etiquetas de productos
+
+La opción **Generar QR** ahora incluye un enlace HTTPS del catálogo con la referencia del producto (por ejemplo, `https://larreta.github.io/Britney/?producto=CAD-001`). La cámara del celular abre directamente su ficha pública con foto, precio, descripción, tallas, colores, stock y opción de añadir a la bolsa; no se exige iniciar sesión. El mismo QR funciona en **Leer código QR** del inventario actualizado, por lector USB 2D, cámara compatible o texto del enlace. Los QR internos antiguos `BRITNEY:...` también siguen siendo reconocidos.
+
+Para que funcione, sube la actualización de los archivos web al alojamiento existente. No vuelvas a instalar el SQL, no reemplaces tu base de datos ni cambies los usuarios. Antes de imprimir una etiqueta de un artículo nuevo, guarda y publica ese artículo desde el panel. Verifica el botón «Ver ficha pública». Los QR no contienen precios ni stock fijo: cargan el catálogo publicado cuando se abre el enlace. Si cambias el dominio, actualiza `urlTiendaPublica` de `config.js`; las etiquetas físicamente impresas conservan su dirección anterior.
+
+Las etiquetas antiguas solo abren el inventario: vuelve a generarlas si quieres que funcionen directamente con la cámara del cliente. Para usar un producto real, desactiva el aviso de demostración solo después de sustituir el catálogo de ejemplo.

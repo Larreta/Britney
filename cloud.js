@@ -19,11 +19,25 @@ window.BRITNEY_CLOUD=(()=>{
     const res=await fetch(url+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:"no-store",credentials:"omit",redirect:"error"});
     if(!res.ok){
       let data={};try{data=await res.json();}catch{}
-      if(data.code==="40001")throw Error("Otra sesión publicó cambios primero. Exporta tu trabajo y vuelve a cargar el catálogo antes de continuar.");
+      const code=data.error_code||data.code;
+      const messages={
+        invalid_credentials:"Correo o contraseña incorrectos. Si olvidaste tu contraseña, recupera tu acceso.",
+        email_not_confirmed:"El correo todavía no está confirmado.",
+        otp_expired:"El código es incorrecto o ha caducado. Solicita uno nuevo.",
+        over_email_send_rate_limit:"Se alcanzó el límite de correos. Espera antes de solicitar otro.",
+        over_request_rate_limit:"Demasiados intentos. Espera unos minutos.",
+        email_address_not_authorized:"Supabase no permite enviar correo a esta dirección con el servicio de correo actual.",
+        weak_password:"Elige una contraseña más fuerte.",
+        same_password:"La contraseña nueva debe ser diferente de la anterior.",
+        otp_disabled:"La recuperación por código no está habilitada."
+      };
+      if(messages[code])throw Error(messages[code]);
+      if(code==="40001")throw Error("Otra sesión publicó cambios primero. Exporta tu trabajo y vuelve a cargar el catálogo antes de continuar.");
       if(res.status===401||res.status===403)throw Error("Acceso no autorizado o sesión caducada.");
       throw Error("No se pudo completar la operación ("+res.status+"). Comprueba la configuración y conexión.");
     }
-    return res.status===204?null:res.json();
+    if(res.status===204)return null;
+    try{return await res.json();}catch{return null;}
   }
   async function signIn(email,password){
     session=null;
@@ -35,6 +49,37 @@ window.BRITNEY_CLOUD=(()=>{
       if(!Array.isArray(rows)||rows.length!==1||rows[0].user_id!==data.user.id)throw Error("Esta cuenta no tiene permiso de administración.");
       return {email:session.email,expires:session.expires};
     }catch(err){await signOut();throw err;}
+  }
+  async function sendRecovery(email){
+    await request("/auth/v1/recover",{method:"POST",body:{email}});
+  }
+  async function verifyRecovery(email,token){
+    session=null;
+    let verification;
+    if(/^\d{6,10}$/.test(token))verification={email,token,type:"recovery"};
+    else{
+      let link;
+      try{link=new URL(token);}catch{throw Error("Copia la dirección completa del enlace de recuperación del correo, sin abrirlo.");}
+      const hash=link.searchParams.get("token");
+      if(link.origin!==url||link.username||link.password||link.pathname!=="/auth/v1/verify"||link.searchParams.get("type")!=="recovery"||!hash||!/^[A-Za-z0-9_-]{20,256}$/.test(hash))throw Error("El enlace no corresponde a la recuperación de este proyecto de Supabase.");
+      verification={token_hash:hash,type:"recovery"};
+    }
+    const data=await request("/auth/v1/verify",{method:"POST",body:verification});
+    if(!data?.access_token||!data.user?.id||String(data.user.email||"").toLowerCase()!==email.toLowerCase())throw Error("No se pudo verificar el código.");
+    session={token:data.access_token,expires:Date.now()+Number(data.expires_in||3600)*1000,email:data.user.email,userId:data.user.id,recovery:true};
+    try{
+      const rows=await request("/rest/v1/britney_admins?select=user_id&limit=1",{auth:true});
+      if(!Array.isArray(rows)||rows.length!==1||rows[0].user_id!==data.user.id)throw Error("Esta cuenta no tiene permiso de administración.");
+      return {email:session.email,expires:session.expires};
+    }catch(err){await signOut();throw err;}
+  }
+  async function setRecoveredPassword(password){
+    if(!session?.recovery||Date.now()>=session.expires)throw Error("La verificación caducó. Inicia otra vez la recuperación.");
+    if(typeof password!=="string"||password.length<12)throw Error("Utiliza al menos 12 caracteres.");
+    const userId=session.userId;
+    const data=await request("/auth/v1/user",{method:"PUT",auth:true,body:{password}});
+    if(data?.id!==userId)throw Error("No se pudo confirmar el cambio de contraseña.");
+    await signOut();
   }
   async function signOut(){
     try{if(session&&Date.now()<session.expires)await request("/auth/v1/logout",{method:"POST",auth:true});}catch{}
@@ -63,5 +108,5 @@ window.BRITNEY_CLOUD=(()=>{
     if(!Number.isSafeInteger(result))throw Error("No se pudo verificar la versión nueva. Recarga el catálogo.");
     return result;
   }
-  return {requested,configured,signIn,signOut,publicCatalog,publish};
+  return {requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish};
 })();
