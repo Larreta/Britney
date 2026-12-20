@@ -3,13 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#42152E">
+  <meta name="theme-color" content="#F4F6F8">
   <meta name="description" content="Descubre ropa, calzado y accesorios para hombres y mujeres. Selecciona tus favoritos y solicita tu pedido en línea.">
   <title>Britney | Moda y accesorios</title>
-  <link rel="stylesheet" href="styles.css?v=theme1">
-  <script src="config.js?v=qr2" defer></script><script src="catalogo.js" defer></script><script src="stock.js" defer></script><script src="cloud.js?v=theme1" defer></script><script src="theme.js?v=theme1" defer></script><script src="app.js?v=qr2" defer></script>
+  <style>
+html.theme-loading,html.theme-loading body{background:#F4F6F8!important}
+#themeBootStatus{display:none}
+html.theme-loading body>:not(#themeBootStatus){visibility:hidden!important;pointer-events:none!important}
+html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fixed;inset:0;place-content:center;justify-items:center;gap:8px;background:#F4F6F8;color:#334155;font:14px/1.4 system-ui,Arial,sans-serif;z-index:20000;pointer-events:none}
+#themeBootStatus strong{font:600 32px Georgia,serif;letter-spacing:.10em;color:#26313D}
+</style>
+<script>
+(function(){
+  var root=document.documentElement;
+  root.classList.add("theme-loading");
+  var timer=setTimeout(finish,8500);
+  function finish(){clearTimeout(timer);root.classList.remove("theme-loading");}
+  window.BRITNEY_THEME_BOOT={finish:finish};
+})();
+</script>
+<link rel="stylesheet" href="styles.css?v=theme2">
+  <script src="config.js?v=qr2" defer></script><script src="cloud.js?v=theme1" defer></script><script src="theme.js?v=theme2" defer></script><script src="catalogo.js" defer></script><script src="stock.js" defer></script><script src="app.js?v=qr2" defer></script>
 </head>
 <body>
+<div id="themeBootStatus" role="status" aria-live="polite"><strong>Britney</strong><span>Cargando apariencia…</span></div>
   <a class="skip" href="#catalogo">Ir al catálogo</a>
   <div class="topbar"><span>Moda, calzado y accesorios</span><span class="topbar-right">Ecuador · USD</span></div>
   <header class="header">

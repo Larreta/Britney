@@ -77,12 +77,12 @@ button,input,select{font:inherit;border-radius:4px;}button{cursor:pointer;}butto
 
 /* Apariencia configurable: misma identidad para tienda, administración y recuperación. */
 :root{
- --theme-primary:#761D47;--theme-header:#42152E;--theme-hero:#651937;--theme-accent:#E9C995;
- --theme-background:#FFF9F6;--theme-surface:#FFFFFF;--theme-text:#30232A;
- --theme-on-primary:#FFFFFF;--theme-on-header:#FFFFFF;--theme-on-hero:#FFFFFF;--theme-on-accent:#30232A;
- --theme-on-bg:#30232A;--theme-on-surface:#30232A;--theme-muted:#6C565E;--theme-muted-surface:#6C565E;
- --theme-brand-bg:#761D47;--theme-brand-surface:#761D47;--theme-accent-header:#E9C995;--theme-accent-hero:#E9C995;
- --theme-border:#DDD2D8;--theme-control-border:#9C858F;--theme-tint:#F4E9EE;--theme-hover:#86345D;
+ --theme-primary:#424E5A;--theme-header:#222A33;--theme-hero:#323B46;--theme-accent:#D3DEEA;
+ --theme-background:#F4F6F8;--theme-surface:#FFFFFF;--theme-text:#26313D;
+ --theme-on-primary:#FFFFFF;--theme-on-header:#FFFFFF;--theme-on-hero:#FFFFFF;--theme-on-accent:#26313D;
+ --theme-on-bg:#26313D;--theme-on-surface:#26313D;--theme-muted:#646C75;--theme-muted-surface:#676F77;
+ --theme-brand-bg:#424E5A;--theme-brand-surface:#424E5A;--theme-accent-header:#D3DEEA;--theme-accent-hero:#D3DEEA;
+ --theme-border:#D8DADC;--theme-control-border:#888E94;--theme-tint:#F0F1F2;--theme-hover:#59636E;
  --bg:var(--theme-background);--paper:var(--theme-surface);--ink:var(--theme-on-bg);--muted:var(--theme-muted);--line:var(--theme-border);--accent:var(--theme-brand-surface);
 }
 body{color:var(--theme-on-bg);background:var(--theme-background);}
@@ -164,7 +164,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .theme-preview-cards small{width:max-content;max-width:calc(100% - 14px);font-size:9px;padding:3px 5px;border-radius:3px;color:#22633A;background:#E9F4EC;}
 .theme-preview-footer{background:var(--theme-header);color:var(--theme-on-header);padding:8px 12px;font-size:9px;}
 @media(max-width:720px){.theme-form{padding:14px;}.theme-layout{grid-template-columns:1fr;gap:16px;}.theme-color{font-size:12px;}.theme-preview-hero strong{font-size:25px;}.theme-preview-cards img{aspect-ratio:2;}.theme-form .dialog-actions{flex-wrap:wrap;}}
-:root{--theme-on-tint:#30232A;--theme-brand-tint:#761D47;--theme-muted-tint:#6C565E;--theme-warning-surface:#925614;--theme-danger-surface:#A52F2F;}
+:root{--theme-on-tint:#26313D;--theme-brand-tint:#424E5A;--theme-muted-tint:#636B73;--theme-warning-surface:#925614;--theme-danger-surface:#A52F2F;}
 .warning-metric strong{color:var(--theme-warning-surface);}.danger-metric strong{color:var(--theme-danger-surface);}
 .secondary:hover,.file-btn:hover,.import-btn:hover,.variant-actions button:hover,.editor-form input:read-only,.variant-editor label,.scan-pending,.image-preview{color:var(--theme-on-tint);}
 .scan-pending p{color:var(--theme-muted-tint);}
@@ -183,3 +183,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .lookup-photo input{accent-color:var(--theme-primary);}
 .scan-pending .text-action{font-size:12px;}
 @media(max-width:420px){.lookup-fields{grid-template-columns:1fr;}.lookup-fields .lookup-wide{grid-column:auto;}}
+
+/* Galería visual de paletas prediseñadas; todos los colores siguen editables. */
+.theme-gallery{margin:0 0 16px;border:1px solid var(--theme-border);border-radius:7px;padding:10px;background:var(--theme-surface);}
+.theme-gallery summary{cursor:pointer;color:var(--theme-brand-surface);font-size:13px;font-weight:600;}
+.palette-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;}
+.palette-tile{display:flex;flex-direction:column;gap:7px;text-align:left;border:1px solid var(--theme-control-border);border-radius:6px;padding:7px;background:var(--theme-surface);color:var(--theme-on-surface);cursor:pointer;font-size:11px;line-height:1.35;min-width:0;}
+.palette-tile[aria-pressed=true]{border-color:var(--theme-brand-surface);outline:2px solid var(--theme-brand-surface);outline-offset:0;}
+.palette-tile:disabled{opacity:.7;cursor:not-allowed;}
+.palette-stripes{display:grid;grid-template-columns:repeat(4,1fr);height:24px;min-width:0;overflow:hidden;border-radius:3px;border:1px solid var(--theme-border);}
+.palette-title{font-weight:600;min-height:2.7em;white-space:normal;}
+@media(max-width:380px){.palette-grid{grid-template-columns:1fr;}.palette-title{min-height:0;}}

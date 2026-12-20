@@ -3,12 +3,29 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#42152E">
+<meta name="theme-color" content="#F4F6F8">
 <title>Britney · Recuperar acceso</title>
-<link rel="stylesheet" href="inventario.css?v=theme1">
-<script src="config.js" defer></script><script src="cloud.js?v=theme1" defer></script><script src="theme.js?v=theme1" defer></script><script src="recuperar.js" defer></script>
+<style>
+html.theme-loading,html.theme-loading body{background:#F4F6F8!important}
+#themeBootStatus{display:none}
+html.theme-loading body>:not(#themeBootStatus){visibility:hidden!important;pointer-events:none!important}
+html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fixed;inset:0;place-content:center;justify-items:center;gap:8px;background:#F4F6F8;color:#334155;font:14px/1.4 system-ui,Arial,sans-serif;z-index:20000;pointer-events:none}
+#themeBootStatus strong{font:600 32px Georgia,serif;letter-spacing:.10em;color:#26313D}
+</style>
+<script>
+(function(){
+  var root=document.documentElement;
+  root.classList.add("theme-loading");
+  var timer=setTimeout(finish,8500);
+  function finish(){clearTimeout(timer);root.classList.remove("theme-loading");}
+  window.BRITNEY_THEME_BOOT={finish:finish};
+})();
+</script>
+<link rel="stylesheet" href="inventario.css?v=theme2">
+<script src="config.js" defer></script><script src="cloud.js?v=theme1" defer></script><script src="theme.js?v=theme2" defer></script><script src="recuperar.js" defer></script>
 </head>
 <body>
+<div id="themeBootStatus" role="status" aria-live="polite"><strong>Britney</strong><span>Cargando apariencia…</span></div>
 <header class="inv-header"><div><span class="inv-brand">Britney</span><p>Administración</p></div></header>
 <main class="login-wrap">
 <div class="login-card">

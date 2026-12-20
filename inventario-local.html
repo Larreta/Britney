@@ -2,12 +2,29 @@
 <html lang="es">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#42152E">
+<meta name="theme-color" content="#F4F6F8">
 <title>Britney · Inventario local</title>
-<link rel="stylesheet" href="inventario.css?v=lookup1">
-<script src="config.js?v=qr2" defer></script><script src="theme.js?v=theme1" defer></script><script src="catalogo.js" defer></script><script src="stock.js" defer></script><script src="vendor/qrcode.js" defer></script><script src="catalog-editor-core.js?v=qr3" defer></script><script src="product-lookup.js?v=lookup1" defer></script><script src="catalog-editor.js?v=lookup1" defer></script><script src="inventario.js?v=qr3" defer></script>
+<style>
+html.theme-loading,html.theme-loading body{background:#F4F6F8!important}
+#themeBootStatus{display:none}
+html.theme-loading body>:not(#themeBootStatus){visibility:hidden!important;pointer-events:none!important}
+html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fixed;inset:0;place-content:center;justify-items:center;gap:8px;background:#F4F6F8;color:#334155;font:14px/1.4 system-ui,Arial,sans-serif;z-index:20000;pointer-events:none}
+#themeBootStatus strong{font:600 32px Georgia,serif;letter-spacing:.10em;color:#26313D}
+</style>
+<script>
+(function(){
+  var root=document.documentElement;
+  root.classList.add("theme-loading");
+  var timer=setTimeout(finish,8500);
+  function finish(){clearTimeout(timer);root.classList.remove("theme-loading");}
+  window.BRITNEY_THEME_BOOT={finish:finish};
+})();
+</script>
+<link rel="stylesheet" href="inventario.css?v=theme2">
+<script src="config.js?v=qr2" defer></script><script src="theme.js?v=theme2" defer></script><script src="catalogo.js" defer></script><script src="stock.js" defer></script><script src="vendor/qrcode.js" defer></script><script src="catalog-editor-core.js?v=qr3" defer></script><script src="product-lookup.js?v=lookup1" defer></script><script src="catalog-editor.js?v=lookup1" defer></script><script src="inventario.js?v=qr3" defer></script>
 </head>
 <body data-mode="local">
+<div id="themeBootStatus" role="status" aria-live="polite"><strong>Britney</strong><span>Cargando apariencia…</span></div>
 <header class="inv-header"><div><span class="inv-brand" id="admin-brand">Britney</span><p>Gestión de inventario</p></div><a href="#help" class="inv-link">Cómo publicar los cambios</a></header>
 <main>
 <div class="heading"><div><h1>Catálogo e inventario</h1><p>Agrega productos, administra existencias y registra ventas confirmadas.</p></div><div class="heading-actions"><button class="secondary" id="scanOpen" type="button">Leer QR / barras</button><button class="primary" id="addItem" type="button">+ Nuevo producto</button><button class="secondary" id="export">Descargar catálogo actualizado</button></div></div>
