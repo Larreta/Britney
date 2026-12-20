@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Britney · Administración</title>
-<link rel="stylesheet" href="inventario.css">
-<script src="config.js" defer></script><script src="catalogo.js" defer></script><script src="cloud.js" defer></script><script src="stock.js" defer></script><script src="vendor/qrcode.js" defer></script><script src="catalog-editor-core.js" defer></script><script src="catalog-editor.js" defer></script><script src="inventario.js" defer></script><script src="admin-auth.js" defer></script>
+<link rel="stylesheet" href="inventario.css?v=qr2">
+<script src="config.js?v=qr2" defer></script><script src="catalogo.js" defer></script><script src="cloud.js" defer></script><script src="stock.js" defer></script><script src="vendor/qrcode.js" defer></script><script src="catalog-editor-core.js?v=qr2" defer></script><script src="catalog-editor.js?v=qr2" defer></script><script src="inventario.js" defer></script><script src="admin-auth.js" defer></script>
 </head>
 <body data-mode="online">
 <header class="inv-header"><div><span class="inv-brand" id="admin-brand">Britney</span><p>Gestión de inventario</p></div><nav class="admin-nav"><a href="index.html" class="inv-link">← Volver a la tienda</a><button id="logoutAdmin" type="button" class="logout-button" hidden>Cerrar sesión</button></nav></header>
@@ -18,6 +18,7 @@
       <button id="adminLoginSubmit" type="submit" class="primary" disabled>Iniciar sesión</button>
     </form>
     <p id="loginStatus" role="status" class="login-status">Comprobando configuración…</p>
+    <a href="recuperar.html" class="login-back">¿Olvidaste tu contraseña?</a><br>
     <a href="index.html" class="login-back">Volver al catálogo</a>
   </div>
 </section>
@@ -64,7 +65,7 @@
 </dialog>
 <dialog id="labelDialog" class="admin-dialog label-dialog" aria-labelledby="labelTitle">
  <div class="dialog-head"><h2 id="labelTitle">Etiqueta QR</h2><button type="button" id="closeLabel" class="dialog-close" aria-label="Cerrar">×</button></div>
- <div class="label-body"><h3 id="labelProduct"></h3><canvas id="qrCanvas" aria-label="Código QR del producto"></canvas><strong id="labelCode"></strong><p class="small-help">Escanea esta etiqueta desde el inventario de Britney para encontrar el modelo.</p><button type="button" class="primary" id="downloadQR">Descargar QR en PNG</button></div>
+ <div class="label-body"><h3 id="labelProduct"></h3><canvas id="qrCanvas" aria-label="Código QR del producto"></canvas><strong id="labelCode"></strong><p class="small-help" id="labelHelp"></p><a id="labelPublicLink" class="label-public-link" target="_blank" rel="noopener noreferrer" hidden>Ver ficha pública ↗</a><p id="labelPublishNote" class="small-help" hidden>Si el producto es nuevo, publica los cambios antes de compartir o imprimir su QR.</p><button type="button" class="primary" id="downloadQR">Descargar QR en PNG</button></div>
 </dialog>
 </body>
 </html>

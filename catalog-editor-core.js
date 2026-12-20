@@ -5,9 +5,33 @@ window.BRITNEY_CATALOG=(()=>{
   const unique=x=>[...new Set(String(x??"").split(",").map(str).filter(Boolean))];
   const validId=x=>/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(x);
   const safeImage=x=>!x||/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(x)||/^https:\/\/[^\s<>]+$/i.test(x)||/^assets\/[\w./%-]+\.(?:jpg|jpeg|png|webp|avif)$/i.test(x)&&!x.includes("..");
+  // QR público: una URL HTTPS estable con la referencia inmutable del modelo.
+  function storeURL(){
+    const configured=str(window.TIENDA?.urlTiendaPublica);
+    if(!configured)return null;
+    try{
+      const base=new URL(configured);
+      if(base.protocol!=="https:"||base.username||base.password||base.search||base.hash)return null;
+      if(base.pathname.endsWith("/index.html"))base.pathname=base.pathname.slice(0,-10);
+      if(!base.pathname.endsWith("/"))base.pathname+="/";
+      return base;
+    }catch{return null;}
+  }
+  function productURL(id){
+    const base=storeURL();
+    if(!base||!validId(id))return null;
+    base.searchParams.set("producto",id);
+    return base.href;
+  }
   const scanCode=x=>{
     const raw=str(x);
     if(/^BRITNEY:/i.test(raw)){try{return decodeURIComponent(raw.slice(8));}catch{return raw.slice(8);}}
+    try{
+      const base=storeURL(),link=new URL(raw);
+      const samePath=base&&(link.pathname===base.pathname||link.pathname===base.pathname+"index.html");
+      const id=link.searchParams.get("producto");
+      if(base&&link.origin===base.origin&&samePath&&!link.username&&!link.password&&link.searchParams.getAll("producto").length===1&&validId(id||""))return id;
+    }catch{}
     return raw;
   };
   function findCode(items,raw){
@@ -50,5 +74,5 @@ window.BRITNEY_CATALOG=(()=>{
     }else p.stock=integer(fields.stock);
     return p;
   }
-  return {str,code,unique,validId,safeImage,scanCode,findCode,nextId,draftFromCode,fromFields};
+  return {str,code,unique,validId,safeImage,productURL,scanCode,findCode,nextId,draftFromCode,fromFields};
 })();

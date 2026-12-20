@@ -140,13 +140,24 @@ function init(api){
   finally{img?.close?.();if(url)URL.revokeObjectURL(url);e.target.value="";}
  });
  function qrLabel(p){
-  activeLabel=p;const text="BRITNEY:"+encodeURIComponent(p.id);
+  activeLabel=p;const publicLink=C.productURL(p.id),text=publicLink||"BRITNEY:"+encodeURIComponent(p.id);
   try{
    const matrix=window.BRITNEY_QR.matrix(text),size=matrix.length,quiet=4,scale=8,canvas=$("qrCanvas");
    canvas.width=canvas.height=(size+quiet*2)*scale;const ctx=canvas.getContext("2d");
    ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#000";
    matrix.forEach((row,y)=>row.forEach((on,x)=>{if(on)ctx.fillRect((x+quiet)*scale,(y+quiet)*scale,scale,scale);}));
-   $("labelProduct").textContent=p.nombre;$("labelCode").textContent=p.id;if(!label.open)label.showModal();
+   $("labelProduct").textContent=p.nombre;$("labelCode").textContent=p.id;
+   const link=$("labelPublicLink"),help=$("labelHelp");
+   link.hidden=!publicLink;
+   if(publicLink){
+    link.href=publicLink;
+    help.textContent="Escanea con la cámara del celular para ver la ficha, el precio y las existencias publicadas. El mismo QR sirve para identificar este modelo en el inventario.";
+    $("labelPublishNote").hidden=false;
+   }else{
+    link.removeAttribute("href");help.textContent="QR interno de inventario. Configura la URL pública de la tienda para que también abra la ficha del producto.";
+    $("labelPublishNote").hidden=true;
+   }
+   if(!label.open)label.showModal();
   }catch(err){api.message("No se pudo generar el QR: "+err.message,"error");}
  }
  $("closeLabel").addEventListener("click",()=>label.close());

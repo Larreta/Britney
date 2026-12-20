@@ -1,5 +1,13 @@
 "use strict";
 (async()=>{
+// A QR link requests the exact product, after the updated public catalog has loaded.
+const requestedProduct = new URLSearchParams(location.search).get("producto");
+const qrNotice=document.getElementById("qrNotice");
+function qrMessage(message){
+  if(!qrNotice)return;
+  qrNotice.hidden=false;qrNotice.textContent=message;
+}
+if(requestedProduct!==null)qrMessage("Cargando la ficha del producto…");
 // Load shared catalog before enabling storefront controls.
 if(window.BRITNEY_CLOUD?.requested){
   const cloudNote=document.getElementById("cloudNote");
@@ -11,6 +19,7 @@ if(window.BRITNEY_CLOUD?.requested){
     if(online.initialized)cloudNote.hidden=true;
   }catch{
     cloudNote.textContent="No pudimos cargar el catálogo actualizado. Recarga esta página para intentarlo de nuevo.";
+    if(requestedProduct!==null)qrMessage("No pudimos consultar el producto. Comprueba tu conexión y recarga la página.");
     for(const el of document.querySelectorAll("#openCart,#searchButton,#orderForm input,#orderForm select,#orderForm textarea,#orderForm button,#editCart,.catalog-tools input,.catalog-tools button,.catalog-tools select"))el.disabled=true;
     return;
   }
@@ -20,7 +29,7 @@ const config = window.TIENDA;
 const S = window.STOCK;
 const lowStock=Number.isInteger(config.umbralStockBajo)&&config.umbralStockBajo>=0?config.umbralStockBajo:3;
 const products = window.PRODUCTOS;
-const byId = Object.fromEntries(products.map(p => [p.id, p]));
+const byId = Object.assign(Object.create(null),Object.fromEntries(products.map(p => [p.id, p])));
 const $ = id => document.getElementById(id);
 const money = n => new Intl.NumberFormat("en-US", {style:"currency",currency:config.moneda || "USD"}).format(n);
 const e = value => String(value).replace(/[&<>"']/g, v => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[v]);
@@ -152,7 +161,7 @@ function showProduct(id){
   const colorOptions=colors(p).map(c=>'<option value="'+e(c)+'">'+e(c)+'</option>').join("");
   const related=products.filter(item=>item.categoria===p.categoria&&item.id!==id).slice(0,4);
   const relatedHTML=related.length?'<section class="related-models"><div class="related-heading"><h3>Otros modelos de '+e(p.categoria.toLowerCase())+'</h3><button class="text-link" type="button" data-model-catalog="'+e(p.categoria)+'">Ver catálogo completo ↗</button></div><div class="related-grid">'+related.map(item=>'<button class="related-card" data-product="'+e(item.id)+'" type="button" aria-label="Ver modelo '+e(item.nombre)+'">'+photo(item)+'<strong>'+e(item.nombre)+'</strong><span>'+money(item.precio)+'</span>'+stockBadge(item)+'</button>').join("")+'</div></section>':"";
-  $("productDetail").innerHTML='<div class="detail-layout">'+photo(p)+'<div class="detail-copy"><span class="eyebrow">'+e(p.categoria)+' · '+e(p.publico)+'</span><h2 id="detailName">'+e(p.nombre)+'</h2><p class="model-ref">Referencia: '+e(p.id)+'</p><span class="product-price">'+money(p.precio)+'</span><p class="description">'+e(p.detalle)+'</p><form id="addForm"><div class="stock-detail" id="stockDetail" role="status" aria-live="polite"></div><label>Color<select id="selectedColor">'+colorOptions+'</select></label><label>Talla<select id="selectedSize" required></select></label><label>Cantidad<input class="detail-quantity" id="selectedQuantity" type="number" min="1" max="99" step="1" value="1" required></label><button class="btn btn-dark" id="addProductButton" type="submit">Añadir a mi bolsa <span>+</span></button></form><p class="detail-note">Las existencias mostradas corresponden al último catálogo publicado. Tu solicitud no reserva unidades.</p></div></div>'+relatedHTML;
+  $("productDetail").innerHTML='<div class="detail-layout">'+photo(p)+'<div class="detail-copy"><span class="eyebrow">'+e(p.categoria)+' · '+e(p.publico)+'</span><h2 id="detailName">'+e(p.nombre)+'</h2><p class="model-ref">Referencia: '+e(p.id)+'</p><span class="product-price">'+money(p.precio)+'</span><p class="description">'+e(p.detalle)+'</p>'+(config.catalogoDemo?'<p class="demo-note">Producto de catálogo de ejemplo.</p>':'')+'<form id="addForm"><div class="stock-detail" id="stockDetail" role="status" aria-live="polite"></div><label>Color<select id="selectedColor">'+colorOptions+'</select></label><label>Talla<select id="selectedSize" required></select></label><label>Cantidad<input class="detail-quantity" id="selectedQuantity" type="number" min="1" max="99" step="1" value="1" required></label><button class="btn btn-dark" id="addProductButton" type="submit">Añadir a mi bolsa <span>+</span></button></form><p class="detail-note">Las existencias mostradas corresponden al último catálogo publicado. Tu solicitud no reserva unidades.</p></div></div>'+relatedHTML;
   function refreshSizes(){
     const color=$("selectedColor").value||colors(p)[0];
     const previous=$("selectedSize").value;
@@ -199,6 +208,7 @@ function showProduct(id){
     if(existing)existing.qty+=qty;
     else cart.push({id,size,color,qty});
     persist();closeDialog("productDialog");notify(p.nombre+" añadido a tu bolsa");
+    if(requestedProduct===id)showDialog("cartDialog");
   });
   showDialog("productDialog");
   $("productDialog").scrollTop=0;
@@ -306,5 +316,15 @@ $("copyOrder").addEventListener("click",async()=>{
   }catch{$("mailPreview").focus();$("mailPreview").select();$("copyStatus").textContent="Selecciona y copia el texto manualmente.";}
 });
 renderProducts();renderCart();if(cartAdjusted)notify("Actualizamos tu bolsa según el stock del catálogo publicado.");
+if(requestedProduct!==null){
+  const valid=/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(requestedProduct);
+  if(valid&&Object.hasOwn(byId,requestedProduct)){
+    if(qrNotice)qrNotice.hidden=true;
+    document.title=byId[requestedProduct].nombre+" | "+config.nombre;
+    showProduct(requestedProduct);
+  }else{
+    qrMessage("Este producto no está disponible en el catálogo publicado. Puedes explorar los demás modelos de Britney.");
+  }
+}
 
 })();
