@@ -1,9 +1,9 @@
 "use strict";
 window.BRITNEY_EDITOR=(()=>{
-const C=window.BRITNEY_CATALOG,S=window.STOCK;
+const C=window.BRITNEY_CATALOG,S=window.STOCK,L=window.BRITNEY_LOOKUP;
 const $=id=>document.getElementById(id),esc=v=>String(v??"").replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[x]);
 function init(api){
- let editingId=null,imageSrc="",rowMemory=new Map(),imageBusy=false,photoSession=0,stream=null,scanSession=0,activeLabel=null,registrationLabel=false,pending=null,ops=0,entered=0,sold=0;
+ let editingId=null,imageSrc="",rowMemory=new Map(),imageBusy=false,photoSession=0,stream=null,scanSession=0,activeLabel=null,registrationLabel=false,pending=null,searching=false,lookupGeneration=0,ops=0,entered=0,sold=0;
  const editor=$("productEditor"),scanner=$("scanDialog"),label=$("labelDialog");
  function populateCategories(){
   $("categoryOptions").innerHTML=[...new Set(api.items().map(p=>p.categoria))].map(x=>'<option value="'+esc(x)+'"></option>').join("");
@@ -95,9 +95,63 @@ function init(api){
   if(!Number.isSafeInteger(v)||v<1||v>999999)throw Error("Indica unidades por lectura entre 1 y 999999.");
   return v;
  }
+ const scanControls=["scanMode","scanQty","scanInput","scanSubmit","startCamera","qrImage","lookupFile","lookupTemplate"];
+ function lockScan(locked){for(const id of scanControls)$(id).disabled=locked;}
  function clearPending(){
-  pending=null;$("scanPending").hidden=true;$("scanVariantLabel").hidden=true;$("scanVariant").innerHTML="";
-  for(const id of ["scanMode","scanQty","scanInput","scanSubmit","startCamera","qrImage"])$(id).disabled=false;
+  lookupGeneration++;searching=false;pending=null;$("scanPending").hidden=true;$("scanVariantLabel").hidden=true;$("scanVariant").innerHTML="";
+  $("scanLookupFields").hidden=true;$("lookupUseImage").checked=false;
+  for(const id of ["lookupSourceLink","lookupSearchWeb","lookupImageLink"]){$(id).removeAttribute("href");}
+  lockScan(false);
+ }
+ function findKnown(raw){
+  const items=api.items(),exact=C.findCode(items,raw);
+  return exact||(L.externalEligible(raw)?items.find(x=>L.same(raw,x.id)||x.codigoQR&&L.same(raw,x.codigoQR)):undefined);
+ }
+ function referenceStatus(text){$("lookupReferenceStatus").textContent=text||L.referenceCount()+" referencias importadas en este navegador.";}
+ $("lookupFile").addEventListener("change",async e=>{
+  const file=e.target.files?.[0];if(!file||pending||searching)return;
+  try{if(file.size>4000000)throw Error("El archivo no debe superar 4 MB.");const r=L.importText(await file.text());
+   referenceStatus(r.accepted+" referencias cargadas · "+r.skipped+" omitidas · "+r.total+" códigos. "+(r.persisted?"Guardadas en este navegador.":"Solo en esta sesión: no hay espacio de almacenamiento."));
+  }catch(err){referenceStatus("No se pudo importar: "+err.message);}finally{e.target.value="";}
+ });
+ $("lookupTemplate").addEventListener("click",()=>{
+  const url=URL.createObjectURL(new Blob([L.template()],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");
+  a.href=url;a.download="Britney-referencias-proveedor.csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ });
+ function setLookupPending(raw,draft,ref,qty,reason){
+  searching=false;pending={action:"lookup-create",raw,draft,ref,qty};
+  $("scanPending").hidden=false;$("scanLookupFields").hidden=false;$("scanVariantLabel").hidden=true;
+  $("scanPendingName").textContent=ref?"Producto identificado por su código":"Código nuevo: "+raw;
+  $("scanPendingInfo").textContent=(ref?ref.fuente+". "+(ref.precio!==undefined?"Precio de venta importado; revísalo.":"Indica tu precio de venta."):(reason||"No hay datos de referencia. Completa solo nombre, categoría y precio."))+" · "+qty+" unidades iniciales.";
+  populateCategories();
+  $("lookupName").value=ref?.nombre||"";$("lookupCategory").value=ref?.categoria||"";$("lookupPrice").value=ref?.precio??"";
+  $("lookupDetail").textContent=ref?.detalle||"";$("lookupDetail").hidden=!ref?.detalle;
+  const source=$("lookupSourceLink");source.hidden=!ref?.enlace;if(ref?.enlace)source.href=ref.enlace;
+  const web=$("lookupSearchWeb");web.hidden=!/^\d{6,18}$/.test(raw);if(!web.hidden)web.href="https://www.google.com/search?q="+encodeURIComponent(raw);
+  $("lookupPhotoChoice").hidden=!ref?.imagen;$("lookupUseImage").checked=false;if(ref?.imagen)$("lookupImageLink").href=ref.imagen;
+  $("scanConfirm").textContent="Registrar producto";lockScan(true);
+  scanStatus(ref?"Revisa los datos encontrados. No se ha registrado nada todavía.":"Completa los datos mínimos. No se ha modificado el inventario.");
+  $(ref?.nombre?ref?.categoria?"lookupPrice":"lookupCategory":"lookupName").focus();
+ }
+ function lookupFields(){
+  const {draft,ref,qty}=pending;
+  return {...draft,nombre:$("lookupName").value.trim(),categoria:$("lookupCategory").value.trim(),precio:$("lookupPrice").value,
+   tipo:ref?.tipo||"",detalle:ref?.detalle||"",publico:ref?.publico||"Unisex",tallas:ref?.tallas||"Única",colores:ref?.colores||"Único",
+   imagen:$("lookupUseImage").checked?ref?.imagen||"":"",mode:"total",stock:qty};
+ }
+ $("lookupEditFull").addEventListener("click",()=>{
+  if(pending?.action!=="lookup-create")return;const draft=lookupFields();scanner.close();open(null,draft);
+ });
+ async function searchExternal(raw,draft,qty){
+  searching=true;const generation=++lookupGeneration;lockScan(true);scanStatus("Buscando el código comercial…");
+  let ref=null,reason="";
+  try{
+   const data=await window.BRITNEY_CLOUD.lookupProduct(raw);
+   if(data.status==="found")ref=L.fromRemote(data.product,raw);
+   if(!ref)reason=data.status==="ambiguous"?"Se encontraron resultados diferentes; no se asignó ninguno.":data.reason==="limit"?"La consulta externa alcanzó su límite temporal.":data.status==="not_found"?"El código no figura en la base comercial.": "La consulta externa no pudo verificar el producto.";
+  }catch(err){reason=err.message||"No se pudo consultar la base externa.";}
+  if(!scanner.open||lookupGeneration!==generation)return;
+  setLookupPending(raw,draft,ref,qty,reason);
  }
  function count(){
   $("scanCount").hidden=!ops;
@@ -113,7 +167,7 @@ function init(api){
   $("scanVariant").innerHTML=variant?'<option value="">Elige talla y color</option>'+S.sizes(p).flatMap(t=>S.colors(p).map(c=>({t,c}))).map(({t,c},i)=>'<option value="'+i+'">'+esc(t)+" / "+esc(c)+" · Stock: "+S.variant(p,t,c)+'</option>').join(""):"";
   $("scanVariant").value="";
   $("scanConfirm").textContent=action==="create"?"Registrar producto":"Confirmar "+(action==="entry"?"entrada":"venta");
-  for(const id of ["scanMode","scanQty","scanInput","scanSubmit","startCamera","qrImage"])$(id).disabled=true;
+  lockScan(true);
   scanStatus("Confirma antes de continuar.");
   $(variant?"scanVariant":"scanConfirm").focus();
  }
@@ -124,14 +178,14 @@ function init(api){
   scanStatus((action==="entry"?"+":"−")+qty+" · "+p.nombre+" · "+price(p)+(S.hasVariants(p)?" · "+result.row.talla+" / "+result.row.color:"")+" · Stock actual: "+result.stock+".","success");
  }
  function scanText(text){
-  if(pending){scanStatus("Confirma o cancela la operación pendiente.","error");return;}
+  if(pending||searching){scanStatus(searching?"Espera la consulta del código.":"Confirma o cancela la operación pendiente.","error");return;}
   stopCam();
   const raw=String(text??"").trim();
   if(!raw){scanStatus("Introduce o escanea un código.","error");return;}
   if(raw.length>512){scanStatus("El código es demasiado largo (máximo 512 caracteres).","error");return;}
   try{
    const data=C.registrationData(raw),action=mode(),qty=action==="consult"?0:quantity();
-   const known=C.findCode(api.items(),raw);
+   const known=findKnown(raw);
    if(known){
     if(action==="consult"){scanner.close();api.locate(known.id);api.message("Código reconocido: "+known.nombre+" · "+price(known)+" · Stock: "+S.total(known)+".");return;}
     if(S.hasVariants(known)){setPending(action,known,qty);return;}
@@ -143,17 +197,21 @@ function init(api){
     const p=C.fromFields({...draft,publico:draft.publico||"Unisex"},[],api.items());
     setPending("create",p,qty);return;
    }
-   scanner.close();open(null,draft);
-   api.message(data?"Datos del QR cargados. Completa lo que falte y revisa las existencias.":"Código nuevo: completa los datos del producto una sola vez.");
+   if(data){scanner.close();open(null,draft);api.message("Datos del QR cargados. Completa lo que falte y revisa las existencias.");return;}
+   const ref=L.local(raw);
+   if(ref){setLookupPending(raw,draft,ref,qty);return;}
+   if(api.online&&L.externalEligible(raw)&&window.BRITNEY_CLOUD?.lookupProduct){searchExternal(raw,draft,qty);return;}
+   setLookupPending(raw,draft,null,qty,L.externalEligible(raw)?"Consulta comercial no disponible en este modo.":L.restricted(raw)?"Código de circulación restringida: necesita el catálogo de tu proveedor.":"Código propio o no GTIN: necesita una referencia del proveedor.");
   }catch(err){scanStatus(err.message,"error");$("scanInput").focus();}
  }
  $("scanConfirm").addEventListener("click",()=>{
   if(!pending)return;
   try{
-   const {action,p,qty}=pending;
-   if(action==="create"){
+   const {action,qty}=pending;let p=pending.p;
+   if(action==="lookup-create")p=C.fromFields(lookupFields(),[],api.items());
+   if(action==="create"||action==="lookup-create"){
     // Volver a validar el alta en el catálogo al confirmar.
-    if(C.findCode(api.items(),p.codigoQR)||api.items().some(x=>C.code(x.id)===C.code(p.id)))throw Error("El producto ya está registrado.");
+    if(findKnown(p.codigoQR)||api.items().some(x=>C.code(x.id)===C.code(p.id)))throw Error("El producto ya está registrado.");
     api.save(p,null);ops++;entered+=qty;scanAgain();
     scanStatus("Registrado: "+p.nombre+" · "+price(p)+" · Stock: "+qty+".","success");
    }else{
@@ -173,9 +231,9 @@ function init(api){
  $("scanMode").addEventListener("change",modeChanged);
  function stopCam(){
   scanSession++;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
-  $("qrVideo").srcObject=null;$("qrVideo").hidden=true;$("stopCamera").hidden=true;$("startCamera").disabled=false;
+  $("qrVideo").srcObject=null;$("qrVideo").hidden=true;$("stopCamera").hidden=true;$("startCamera").disabled=Boolean(pending||searching);
  }
- function openScan(){stopCam();ops=entered=sold=0;$("scanInput").value="";$("scanMode").value="consult";$("scanQty").value="1";if(!scanner.open)scanner.showModal();modeChanged();count();}
+ function openScan(){stopCam();ops=entered=sold=0;$("scanInput").value="";$("scanMode").value="consult";$("scanQty").value="1";if(!scanner.open)scanner.showModal();modeChanged();count();referenceStatus();}
  $("scanOpen").addEventListener("click",openScan);
  $("closeScan").addEventListener("click",()=>{stopCam();scanner.close();});
  scanner.addEventListener("close",()=>{stopCam();clearPending();});
@@ -186,7 +244,7 @@ function init(api){
   const desired=["qr_code","ean_13","ean_8","upc_a","upc_e","code_128","code_39"];
   const supported=typeof BarcodeDetector.getSupportedFormats==="function"?await BarcodeDetector.getSupportedFormats():["qr_code"];
   const formats=desired.filter(f=>supported.includes(f));
-  if(!formats.includes("qr_code"))throw Error("El lector de este navegador no admite QR. Usa un lector USB o pega el código.");
+  if(!formats.length)throw Error("El lector de este navegador no admite estos códigos. Usa un lector USB o pega el código.");
   return new BarcodeDetector({formats});
  }
  $("startCamera").addEventListener("click",async()=>{
@@ -197,7 +255,7 @@ function init(api){
    const media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
    if(session!==scanSession||!scanner.open){media.getTracks().forEach(t=>t.stop());return;}
    stream=media;const video=$("qrVideo");video.srcObject=stream;video.hidden=false;$("stopCamera").hidden=false;await video.play();
-   $("scanStatus").textContent="Acerca el QR a la cámara.";
+   $("scanStatus").textContent="Acerca el código QR o de barras a la cámara.";
    async function loop(){
     if(session!==scanSession||!scanner.open)return;
     try{if(video.readyState>=2){const codes=await reader.detect(video);if(session!==scanSession)return;if(codes.length&&codes[0].rawValue){scanText(codes[0].rawValue);return;}}}
@@ -213,7 +271,7 @@ function init(api){
    if(typeof createImageBitmap==="function")img=await createImageBitmap(file);
    else{url=URL.createObjectURL(file);img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=url;});}
    const codes=await reader.detect(img);if(session!==scanSession||!scanner.open)return;
-   if(codes.length&&codes[0].rawValue)scanText(codes[0].rawValue);else $("scanStatus").textContent="No se encontró un QR legible en la imagen. Prueba una foto más nítida.";
+   if(codes.length&&codes[0].rawValue)scanText(codes[0].rawValue);else $("scanStatus").textContent="No se encontró un código legible en la imagen. Prueba una foto más nítida.";
   }catch(err){if(session===scanSession)$("scanStatus").textContent=err.message||"No se pudo leer la foto.";}
   finally{img?.close?.();if(url)URL.revokeObjectURL(url);e.target.value="";}
  });

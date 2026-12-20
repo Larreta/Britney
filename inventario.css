@@ -168,3 +168,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .warning-metric strong{color:var(--theme-warning-surface);}.danger-metric strong{color:var(--theme-danger-surface);}
 .secondary:hover,.file-btn:hover,.import-btn:hover,.variant-actions button:hover,.editor-form input:read-only,.variant-editor label,.scan-pending,.image-preview{color:var(--theme-on-tint);}
 .scan-pending p{color:var(--theme-muted-tint);}
+/* Registro rápido de productos por QR y códigos de barras */
+.lookup-import{border:1px solid var(--theme-border);border-radius:6px;padding:9px 12px;margin:12px 0;color:var(--theme-on-surface);}
+.lookup-import summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--theme-brand-surface);}
+.lookup-import p{margin:8px 0;}
+.lookup-import .scan-actions{margin:8px 0;}
+.lookup-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0;}
+.lookup-fields .lookup-wide{grid-column:1/-1;}
+.scan-pending .lookup-fields label,.scan-pending .lookup-photo{color:var(--theme-on-tint);}
+.lookup-fields input{display:block;width:100%;min-width:0;min-height:42px;font:inherit;font-weight:400;padding:10px;border:1px solid var(--theme-control-border);border-radius:4px;background:var(--theme-surface);color:var(--theme-on-surface);margin-top:5px;}
+.lookup-links{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;margin:8px 0;}
+.lookup-links a,.lookup-photo a,.scan-pending .text-action{color:var(--theme-brand-tint);}
+.scan-pending .lookup-photo{font-weight:400;margin:10px 0;line-height:1.5;}
+.lookup-photo input{accent-color:var(--theme-primary);}
+.scan-pending .text-action{font-size:12px;}
+@media(max-width:420px){.lookup-fields{grid-template-columns:1fr;}.lookup-fields .lookup-wide{grid-column:auto;}}

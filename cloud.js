@@ -119,5 +119,16 @@ window.BRITNEY_CLOUD=(()=>{
     if(!Number.isSafeInteger(result))throw Error("No se pudo verificar la apariencia guardada. Recarga la página.");
     return result;
   }
-  return {requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme};
+  async function lookupProduct(codigo){
+    requireConfig();
+    if(!session||Date.now()>=session.expires)throw Error("Inicia sesión para consultar el catálogo externo.");
+    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),22000);
+    try{
+      const res=await fetch(url+"/functions/v1/britney-product-lookup",{method:"POST",headers:{apikey:key,Authorization:"Bearer "+session.token,"Content-Type":"application/json"},body:JSON.stringify({codigo}),signal:ctl.signal,cache:"no-store",credentials:"omit",redirect:"error"});
+      if(!res.ok)throw Error(res.status===404?"La consulta online aún no está activada.":res.status===401||res.status===403?"La consulta online requiere una sesión de administrador.":"La consulta externa no está disponible.");
+      const data=await res.json();if(!data||!["found","not_found","unavailable","unsupported","ambiguous"].includes(data.status))throw Error("Respuesta de consulta inválida.");
+      return data;
+    }finally{clearTimeout(timer);}
+  }
+  return {requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
 })();
