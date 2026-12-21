@@ -20,8 +20,8 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
   window.BRITNEY_THEME_BOOT={finish:finish};
 })();
 </script>
-<link rel="stylesheet" href="inventario.css?v=variant1">
-<script src="config.js?v=qr2" defer></script><script src="theme.js?v=theme2" defer></script><script src="catalogo.js" defer></script><script src="stock.js" defer></script><script src="vendor/qrcode.js" defer></script><script src="catalog-editor-core.js?v=variant1" defer></script><script src="product-lookup.js?v=lookup1" defer></script><script src="catalog-editor.js?v=variant1" defer></script><script src="inventario.js?v=variant1" defer></script>
+<link rel="stylesheet" href="inventario.css?v=replace1">
+<script src="config.js?v=qr2" defer></script><script src="theme.js?v=theme2" defer></script><script src="catalogo.js" defer></script><script src="stock.js" defer></script><script src="vendor/qrcode.js" defer></script><script src="catalog-editor-core.js?v=replace1" defer></script><script src="product-lookup.js?v=lookup1" defer></script><script src="catalog-editor.js?v=replace1" defer></script><script src="inventario.js?v=replace1" defer></script>
 </head>
 <body data-mode="local">
 <div id="themeBootStatus" role="status" aria-live="polite"><strong>Britney</strong><span>Cargando apariencia…</span></div>
@@ -41,6 +41,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 <dialog id="productEditor" class="admin-dialog" aria-labelledby="editorTitle">
   <div class="dialog-head"><h2 id="editorTitle">Nuevo producto</h2><button class="dialog-close" id="closeEditor" type="button" aria-label="Cerrar">×</button></div>
   <form id="productForm" class="editor-form">
+    <div id="replaceInfo" class="replace-info" role="status" hidden><strong id="replaceOld"></strong><p id="replaceSource"></p><p>Introduce tu precio y las existencias reales del artículo nuevo. El anterior conservará sus datos hasta confirmar.</p><div class="replace-links"><a id="replaceSourceLink" target="_blank" rel="noopener noreferrer" hidden>Ver referencia del proveedor ↗</a><button type="button" class="text-action" id="replaceUseImage" hidden>Usar fotografía de referencia (si tengo permiso)</button></div></div>
     <div class="editor-grid">
       <label>Referencia / SKU *<input id="itemId" required maxlength="64" placeholder="BRI-00037"></label>
       <label>Código QR o de barras asociado<input id="itemQR" maxlength="512" placeholder="Escanea o escribe el código"></label>
@@ -62,8 +63,9 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 <dialog id="scanDialog" class="admin-dialog scan-dialog" aria-labelledby="scanTitle">
  <div class="dialog-head"><h2 id="scanTitle">Leer QR o código de barras</h2><button type="button" id="closeScan" class="dialog-close" aria-label="Cerrar">×</button></div>
  <div class="scan-body">
- <p>Escanea una etiqueta QR o de barras, o pega el código de cualquier lector. Para un producto nuevo, Britney buscará sus datos.</p>
- <div class="scan-settings"><label>Modo de lectura<select id="scanMode"><option value="consult">Consultar</option><option value="entry">Entrada +</option><option value="sale">Venta −</option></select></label><label id="scanQtyLabel" hidden>Unidades por lectura<input id="scanQty" type="number" min="1" max="999999" step="1" value="1"></label></div>
+ <p id="scanIntro">Escanea una etiqueta QR o de barras, o pega el código de cualquier lector. Para un producto nuevo, Britney buscará sus datos.</p>
+ <p id="scanReplacement" class="replace-info" hidden></p>
+ <div class="scan-settings" id="scanSettings"><label>Modo de lectura<select id="scanMode"><option value="consult">Consultar</option><option value="entry">Entrada +</option><option value="sale">Venta −</option></select></label><label id="scanQtyLabel" hidden>Unidades por lectura<input id="scanQty" type="number" min="1" max="999999" step="1" value="1"></label></div>
  <p id="scanModeHelp" class="small-help">Consulta los datos sin modificar el stock.</p>
  <form id="scanForm" class="scan-form"><label>Código leído<input id="scanInput" autocomplete="off" maxlength="512" placeholder="Escanea aquí o escribe una referencia" required></label><button class="primary" id="scanSubmit" type="submit">Consultar</button></form>
  <div class="scan-actions"><button type="button" id="startCamera" class="secondary">Abrir cámara</button><label class="file-btn" for="qrImage">Leer foto de código</label><input type="file" id="qrImage" accept="image/*" hidden></div>

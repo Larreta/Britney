@@ -124,14 +124,28 @@ window.BRITNEY_CATALOG=(()=>{
     if(!text)return undefined;
     return items.find(p=>code(p.id)===code(id)||str(p.codigoQR)===text);
   }
+  // A replaced model's references remain retired, so its printed labels cannot
+  // accidentally select a different product in a future registration.
+  function matchReference(a,b){
+    if(!str(a)||!str(b))return false;
+    if(code(scanCode(a))===code(scanCode(b)))return true;
+    const L=window.BRITNEY_LOOKUP;
+    return Boolean(L?.externalEligible(a)&&L?.externalEligible(b)&&L.same(a,b));
+  }
+  const retiredReferences=p=>Array.isArray(p.retiredReferences)?p.retiredReferences:[];
+  const isRetired=(items,raw)=>items.some(p=>retiredReferences(p).some(ref=>matchReference(ref,raw)));
+  function knownReference(items,raw){
+    return findCode(items,raw)||items.find(p=>matchReference(p.id,raw)||matchReference(p.codigoQR,raw));
+  }
   function nextId(items){
     const used=new Set(items.map(p=>code(p.id)));let i=1;
-    while(used.has("BRI-"+String(i).padStart(5,"0")))i++;
+    while(used.has("BRI-"+String(i).padStart(5,"0"))||isRetired(items,"BRI-"+String(i).padStart(5,"0")))i++;
     return "BRI-"+String(i).padStart(5,"0");
   }
   function draftFromCode(items,raw){
     const txt=str(raw),id=scanCode(txt);
-    return {id:validId(id)&&!items.some(p=>code(p.id)===code(id))?code(id):nextId(items),codigoQR:txt};
+    if(isRetired(items,txt))throw Error("Este código pertenece a un producto reemplazado. Utiliza la etiqueta del producto nuevo.");
+    return {id:validId(id)&&!knownReference(items,id)?code(id):nextId(items),codigoQR:txt};
   }
   function integer(value,max=999999){
     const n=Number(value);if(str(value)===""||!Number.isSafeInteger(n)||n<0||n>max)throw Error("El stock debe ser un entero entre 0 y "+max+".");return n;
@@ -146,12 +160,16 @@ window.BRITNEY_CATALOG=(()=>{
     if(qr.length>512)throw Error("El código QR admite hasta 512 caracteres de contenido.");
     if(!safeImage(str(fields.imagen)))throw Error("Usa una foto cargada, una URL HTTPS o una ruta dentro de assets/.");
     const others=items.filter(p=>p.id!==editingId);
+    if(isRetired(items,id)||qr&&isRetired(items,qr))throw Error("La referencia o código pertenece a un producto reemplazado y no puede reutilizarse.");
     if(others.some(p=>code(p.id)===code(id)||p.codigoQR&&code(scanCode(p.codigoQR))===code(id)))throw Error("La referencia ya está registrada.");
-    if(qr&&others.some(p=>code(p.id)===code(scanCode(qr))||str(p.codigoQR)===qr))throw Error("Ese código QR ya pertenece a otro producto.");
+    if(qr&&knownReference(others,qr))throw Error("Ese código QR o de barras ya pertenece a otro producto.");
+    if(knownReference(others,id))throw Error("La referencia ya está registrada.");
     const tallas=unique(fields.tallas);if(!tallas.length)tallas.push("Única");
     const colores=unique(fields.colores);if(!colores.length)colores.push("Único");
     const p={id,nombre:name,categoria:category,tipo,publico:fields.publico,precio:Math.round(price*100)/100,detalle:str(fields.detalle),imagen:str(fields.imagen),color:colores[0],colores,tallas,stock:0};
     if(qr)p.codigoQR=qr;
+    const old=items.find(x=>x.id===editingId);
+    if(old&&retiredReferences(old).length)p.retiredReferences=[...retiredReferences(old)];
     if(fields.mode==="variants"){
       const stockMap=new Map(rows.map(r=>[JSON.stringify([r.talla,r.color]),r.stock]));
       p.inventario=tallas.flatMap(t=>colores.map(c=>({talla:t,color:c,stock:integer(stockMap.get(JSON.stringify([t,c]))??"0")})));
@@ -159,5 +177,28 @@ window.BRITNEY_CATALOG=(()=>{
     }else p.stock=integer(fields.stock);
     return p;
   }
-  return {str,code,unique,validId,safeImage,productURL,variantURL,variantCode,variantFromCode,selectionFromParams,choices,hasVariant,scanCode,findCode,nextId,draftFromCode,fromFields,registrationData,completeRegistration,registrationCode};
+  function replacementDraft(items,oldId,raw,ref=null){
+    if(!items.some(p=>p.id===oldId))throw Error("No se encontró el producto que quieres reemplazar.");
+    if(isRetired(items,raw))throw Error("Este código pertenece a un producto reemplazado. Escanea el artículo nuevo.");
+    const known=knownReference(items,raw);
+    if(known)throw Error(known.id===oldId?"El código corresponde al mismo artículo. Usa Editar producto.":"El código ya pertenece a "+known.nombre+". Usa su ficha; no se pueden duplicar productos.");
+    const data=registrationData(raw);
+    // A product or variant link to our own shop contains a reference, not a product ficha.
+    const selection=variantFromCode(raw);
+    if(selection||!data&&scanCode(raw)!==str(raw))throw Error("Este QR identifica un modelo de Britney, no contiene los datos de un producto nuevo. Usa un código comercial o un QR de registro.");
+    const fields=data||ref||{};
+    const base={...draftFromCode(items,raw),nombre:fields.nombre||"",categoria:fields.categoria||"",tipo:fields.tipo||"",publico:fields.publico||"Unisex",
+      tallas:fields.tallas||"Única",colores:fields.colores||"Único",detalle:fields.detalle||"",imagen:data?.imagen||"",precio:"",stock:0};
+    base.mode=data?.mode==="variants"||unique(base.tallas).length*unique(base.colores).length>1?"variants":"total";
+    return base;
+  }
+  function replaceProduct(items,oldId,p){
+    const old=items.find(x=>x.id===oldId);
+    if(!old)throw Error("No se encontró el producto que quieres reemplazar.");
+    if(!str(p.codigoQR)||knownReference(items,p.codigoQR)||knownReference(items,p.id)||isRetired(items,p.codigoQR)||isRetired(items,p.id))
+      throw Error("El reemplazo necesita una referencia y un código nuevos, no registrados ni retirados.");
+    const next={...p,retiredReferences:[...new Set([...retiredReferences(old),old.id,...(old.codigoQR?[old.codigoQR]:[])])]};
+    return items.map(x=>x.id===oldId?next:x);
+  }
+  return {retiredReferences,isRetired,knownReference,replacementDraft,replaceProduct,str,code,unique,validId,safeImage,productURL,variantURL,variantCode,variantFromCode,selectionFromParams,choices,hasVariant,scanCode,findCode,nextId,draftFromCode,fromFields,registrationData,completeRegistration,registrationCode};
 })();

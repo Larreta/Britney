@@ -3,7 +3,7 @@ window.BRITNEY_EDITOR=(()=>{
 const C=window.BRITNEY_CATALOG,S=window.STOCK,L=window.BRITNEY_LOOKUP;
 const $=id=>document.getElementById(id),esc=v=>String(v??"").replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[x]);
 function init(api){
- let editingId=null,imageSrc="",rowMemory=new Map(),imageBusy=false,photoSession=0,stream=null,scanSession=0,activeLabel=null,activeVariant=null,registrationLabel=false,pending=null,searching=false,lookupGeneration=0,ops=0,entered=0,sold=0;
+ let replacingId=null,replacementRef=null,scanReplaceId=null,editingId=null,imageSrc="",rowMemory=new Map(),imageBusy=false,photoSession=0,stream=null,scanSession=0,activeLabel=null,activeVariant=null,registrationLabel=false,pending=null,searching=false,lookupGeneration=0,ops=0,entered=0,sold=0;
  const editor=$("productEditor"),scanner=$("scanDialog"),label=$("labelDialog");
  function populateCategories(){
   $("categoryOptions").innerHTML=[...new Set(api.items().map(p=>p.categoria))].map(x=>'<option value="'+esc(x)+'"></option>').join("");
@@ -35,11 +35,14 @@ function init(api){
   $("imagePreview").innerHTML=src&&C.safeImage(src)?'<img src="'+esc(src)+'" alt="Vista previa de la fotografía">':'<span>Sin fotografía</span>';
  }
  function error(msg){$("editorError").hidden=!msg;$("editorError").textContent=msg||"";}
- function open(p=null,draft={}){
+ function open(p=null,draft={},replacement=null){
+  replacingId=replacement?.oldId||null;replacementRef=replacement?.ref||null;
+  const old=replacingId&&api.items().find(x=>x.id===replacingId);
+  if(replacingId&&!old)throw Error("El producto anterior ya no está disponible.");
   editingId=p?.id||null;photoSession++;imageBusy=false;$("saveItem").disabled=false;
   $("productForm").reset();rowMemory=new Map();$("itemVariantRows").innerHTML="";
   $("itemId").value=p?.id||draft.id||C.nextId(api.items());$("itemId").readOnly=Boolean(p);
-  $("itemQR").value=p?.codigoQR||draft.codigoQR||"";$("itemName").value=p?.nombre||draft.nombre||"";
+  $("itemQR").readOnly=Boolean(replacingId);$("itemQR").value=p?.codigoQR||draft.codigoQR||"";$("itemName").value=p?.nombre||draft.nombre||"";
   $("itemCategory").value=p?.categoria||draft.categoria||"";$("itemType").value=p?.tipo||draft.tipo||"";
   $("itemGender").value=p?.publico||draft.publico||"Unisex";$("itemPrice").value=p?.precio??draft.precio??"";
   $("itemSizes").value=p?S.sizes(p).join(", "):draft.tallas||"Única";$("itemColors").value=p?S.colors(p).join(", "):draft.colores||"Único";
@@ -48,11 +51,22 @@ function init(api){
   imageSrc=p?.imagen||draft.imagen||"";$("itemImageURL").value=imageSrc.startsWith("data:")?"":imageSrc;
   $("imageStatus").textContent="Las fotos cargadas se comprimen y quedan incluidas en catálogo.js.";
   populateCategories();showRows();imagePreview();error("");
-  $("editorTitle").textContent=p?"Editar producto":"Nuevo producto";
+  $("replaceInfo").hidden=!old;
+  $("replaceOld").textContent=old?"Reemplazar: "+old.nombre+" · "+old.id+" · "+S.total(old)+" unidades anteriores":"";
+  $("replaceSource").textContent=replacement?.note||"";
+  const source=$("replaceSourceLink");source.hidden=!replacementRef?.enlace;source.removeAttribute("href");if(replacementRef?.enlace)source.href=replacementRef.enlace;
+  $("replaceUseImage").hidden=!replacementRef?.imagen||Boolean(imageSrc);
+  $("editorTitle").textContent=old?"Reemplazar producto":p?"Editar producto":"Nuevo producto";
+  $("saveItem").textContent=old?"Confirmar reemplazo":"Guardar producto";
   if(!editor.open)editor.showModal();
-  $("itemName").focus();
+  $(old&&draft.nombre?draft.categoria?"itemPrice":"itemCategory":"itemName").focus();
  }
  function close(){photoSession++;if(editor.open)editor.close();}
+ $("replaceUseImage").addEventListener("click",()=>{
+  if(!replacingId||!replacementRef?.imagen)return;
+  if(!window.confirm("¿Tienes permiso para utilizar esta fotografía en tu catálogo?"))return;
+  $("itemImageURL").value=replacementRef.imagen;imagePreview();$("replaceUseImage").hidden=true;
+ });
  $("addItem").addEventListener("click",()=>open());
  $("closeEditor").addEventListener("click",close);$("cancelEditor").addEventListener("click",close);
  editor.addEventListener("close",()=>{photoSession++;});
@@ -83,7 +97,15 @@ function init(api){
    readRows();
    const rows=sizes().flatMap(t=>colors().map(c=>({talla:t,color:c,stock:rowMemory.get(JSON.stringify([t,c]))??"0"})));
    const p=C.fromFields({id:$("itemId").value,codigoQR:$("itemQR").value,nombre:$("itemName").value,categoria:$("itemCategory").value,tipo:$("itemType").value,publico:$("itemGender").value,precio:$("itemPrice").value,tallas:$("itemSizes").value,colores:$("itemColors").value,detalle:$("itemDesc").value,imagen:$("itemImageURL").value.trim()||imageSrc,mode:$("itemMode").value,stock:$("itemStock").value},rows,api.items(),editingId);
-   api.save(p,editingId);close();
+   if(replacingId){
+    const old=api.items().find(x=>x.id===replacingId);
+    if(!old)throw Error("El producto anterior ya no está disponible.");
+    // Validate before the confirmation. No changes are made by scanning or editing.
+    C.replaceProduct(api.items(),replacingId,p);
+    if(!window.confirm("¿Reemplazar "+old.nombre+" ("+old.id+") por "+p.nombre+" ("+p.id+")? Se retirarán las "+S.total(old)+" unidades y etiquetas anteriores. El artículo nuevo tendrá "+S.total(p)+" unidades. "+(api.online?"Aplica los cambios al publicar en tienda.":"Aplica los cambios al exportar el catálogo.")))return;
+    api.replace(p,replacingId);
+   }else api.save(p,editingId);
+   close();
   }catch(err){error(err.message);}
  });
  function scanStatus(text,kind=""){const el=$("scanStatus");el.textContent=text;el.className="status "+kind;}
@@ -96,7 +118,7 @@ function init(api){
   return v;
  }
  const scanControls=["scanMode","scanQty","scanInput","scanSubmit","startCamera","qrImage","lookupFile","lookupTemplate"];
- function lockScan(locked){for(const id of scanControls)$(id).disabled=locked;}
+ function lockScan(locked){for(const id of scanControls)$(id).disabled=locked; if(scanReplaceId)$("scanMode").disabled=true;}
  function clearPending(){
   lookupGeneration++;searching=false;pending=null;$("scanPending").hidden=true;$("scanVariantLabel").hidden=true;$("scanVariant").innerHTML="";$("scanVariant").disabled=false;
   $("scanLookupFields").hidden=true;$("lookupUseImage").checked=false;
@@ -104,8 +126,7 @@ function init(api){
   lockScan(false);
  }
  function findKnown(raw){
-  const items=api.items(),exact=C.findCode(items,raw);
-  return exact||(L.externalEligible(raw)?items.find(x=>L.same(raw,x.id)||x.codigoQR&&L.same(raw,x.codigoQR)):undefined);
+  return C.knownReference(api.items(),raw);
  }
  function referenceStatus(text){$("lookupReferenceStatus").textContent=text||L.referenceCount()+" referencias importadas en este navegador.";}
  $("lookupFile").addEventListener("change",async e=>{
@@ -142,7 +163,23 @@ function init(api){
  $("lookupEditFull").addEventListener("click",()=>{
   if(pending?.action!=="lookup-create")return;const draft=lookupFields();scanner.close();open(null,draft);
  });
- async function searchExternal(raw,draft,qty){
+ function showReplacement(raw,oldId,ref,reason){
+  const draft=C.replacementDraft(api.items(),oldId,raw,ref);
+  const data=C.registrationData(raw);
+  const note=data?"Datos cargados desde el QR de registro. Verifica la identificación.":ref?ref.fuente+". Verifica los datos encontrados.":(reason||"No se identificó el artículo. Completa manualmente los datos que faltan.");
+  stopCam();scanner.close();open(null,draft,{oldId,ref,note});
+ }
+ function scanForReplacement(raw){
+  const oldId=scanReplaceId;
+  // Validate before starting any lookup, including old and duplicate labels.
+  const draft=C.replacementDraft(api.items(),oldId,raw);
+  if(C.registrationData(raw)){showReplacement(raw,oldId,null);return;}
+  const ref=L.local(raw);
+  if(ref){showReplacement(raw,oldId,ref);return;}
+  if(api.online&&L.externalEligible(raw)&&window.BRITNEY_CLOUD?.lookupProduct){searchExternal(raw,draft,0,oldId);return;}
+  showReplacement(raw,oldId,null,L.externalEligible(raw)?"Consulta comercial no disponible en este modo.": "El código no contiene una ficha reconocida. Completa los datos manualmente.");
+ }
+ async function searchExternal(raw,draft,qty,oldId=null){
   searching=true;const generation=++lookupGeneration;lockScan(true);scanStatus("Buscando el código comercial…");
   let ref=null,reason="";
   try{
@@ -151,7 +188,12 @@ function init(api){
    if(!ref)reason=data.status==="ambiguous"?"Se encontraron resultados diferentes; no se asignó ninguno.":data.reason==="limit"?"La consulta externa alcanzó su límite temporal.":data.status==="not_found"?"El código no figura en la base comercial.": "La consulta externa no pudo verificar el producto.";
   }catch(err){reason=err.message||"No se pudo consultar la base externa.";}
   if(!scanner.open||lookupGeneration!==generation)return;
-  setLookupPending(raw,draft,ref,qty,reason);
+  if(oldId){
+   try{
+    if(scanReplaceId!==oldId)return;
+    showReplacement(raw,oldId,ref,reason);
+   }catch(err){clearPending();scanStatus(err.message,"error");}
+  }else setLookupPending(raw,draft,ref,qty,reason);
  }
  function count(){
   $("scanCount").hidden=!ops;
@@ -190,6 +232,8 @@ function init(api){
   if(!raw){scanStatus("Introduce o escanea un código.","error");return;}
   if(raw.length>512){scanStatus("El código es demasiado largo (máximo 512 caracteres).","error");return;}
   try{
+   if(scanReplaceId){scanForReplacement(raw);return;}
+   if(C.isRetired(api.items(),raw))throw Error("Este código pertenece a un producto reemplazado. Utiliza la etiqueta del producto nuevo.");
    const data=C.registrationData(raw),action=mode(),qty=action==="consult"?0:quantity();
    const exact=C.variantFromCode(raw);
    if(exact){
@@ -250,6 +294,10 @@ function init(api){
   clearPending();stopCam();$("scanQtyLabel").hidden=mode()==="consult";
   $("scanSubmit").textContent=mode()==="consult"?"Consultar":mode()==="entry"?"Registrar entrada":"Registrar venta";
   $("scanModeHelp").textContent=mode()==="consult"?"Consulta los datos sin modificar el stock.":mode()==="entry"?"Cada lectura suma las unidades indicadas.": "Cada lectura descuenta las unidades indicadas. Verifica la cantidad antes de escanear.";
+  if(scanReplaceId){
+   $("scanSubmit").textContent="Buscar reemplazo";
+   $("scanModeHelp").textContent="La lectura solo prepara la ficha nueva; todavía no modifica el catálogo.";
+  }
   scanStatus("Listo para escanear.");$("scanInput").focus();
  }
  $("scanMode").addEventListener("change",modeChanged);
@@ -257,10 +305,18 @@ function init(api){
   scanSession++;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
   $("qrVideo").srcObject=null;$("qrVideo").hidden=true;$("stopCamera").hidden=true;$("startCamera").disabled=Boolean(pending||searching);
  }
- function openScan(){stopCam();ops=entered=sold=0;$("scanInput").value="";$("scanMode").value="consult";$("scanQty").value="1";if(!scanner.open)scanner.showModal();modeChanged();count();referenceStatus();}
- $("scanOpen").addEventListener("click",openScan);
+ function openScan(old=null){
+  stopCam();scanReplaceId=old?.id||null;ops=entered=sold=0;$("scanInput").value="";$("scanMode").value="consult";$("scanQty").value="1";
+  $("scanTitle").textContent=old?"Leer código del reemplazo":"Leer QR o código de barras";
+  $("scanIntro").textContent=old?"Apunta la cámara al QR o código de barras del artículo NUEVO, o pega el código. Se buscarán sus datos para preparar el formulario.":"Escanea una etiqueta QR o de barras, o pega el código de cualquier lector. Para un producto nuevo, Britney buscará sus datos.";
+  $("scanReplacement").hidden=!old;$("scanReplacement").textContent=old?"Vas a reemplazar: "+old.nombre+" · "+old.id+" · "+S.total(old)+" unidades actuales.":"";
+  $("scanSettings").hidden=Boolean(old);
+  if(!scanner.open)scanner.showModal();modeChanged();count();referenceStatus();
+ }
+ function openReplacement(p){openScan(p);}
+ $("scanOpen").addEventListener("click",()=>openScan());
  $("closeScan").addEventListener("click",()=>{stopCam();scanner.close();});
- scanner.addEventListener("close",()=>{stopCam();clearPending();});
+ scanner.addEventListener("close",()=>{if(scanner.open)return;stopCam();scanReplaceId=null;clearPending();});
  $("stopCamera").addEventListener("click",()=>{stopCam();$("scanStatus").textContent="Cámara detenida.";});
  $("scanForm").addEventListener("submit",e=>{e.preventDefault();scanText($("scanInput").value);});
  async function detector(){
@@ -353,7 +409,7 @@ function init(api){
  });
  document.addEventListener("visibilitychange",()=>{if(document.hidden)stopCam();});
  window.addEventListener("pagehide",stopCam);
- return {open,openScan,qrLabel,scanText};
+ return {open,openScan,openReplacement,qrLabel,scanText};
 }
 return {init};
 })();

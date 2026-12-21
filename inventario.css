@@ -210,3 +210,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  .variant-actions{grid-column:1/-1;flex-wrap:wrap}
  .variant-actions button{min-height:38px}
 }
+
+/* Reemplazo inteligente, separado de la edición y del movimiento de stock. */
+.product-tools .replace-button{border-color:var(--theme-primary);color:var(--theme-brand-surface);background:var(--theme-tint);}
+.product-tools .replace-button:hover{background:var(--theme-primary);color:var(--theme-on-primary);}
+.replace-info{border:1px solid var(--theme-border);border-left:3px solid var(--theme-primary);background:var(--theme-tint);color:var(--theme-on-surface);padding:12px 14px;border-radius:6px;margin:0 0 14px;overflow-wrap:anywhere;}
+.replace-info strong{display:block;font-size:14px;}
+.replace-info p{font-size:13px;margin-top:6px;}
+.replace-links{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;}
+.replace-links a{color:var(--theme-brand-surface);font-weight:600;font-size:12px;}
