@@ -219,3 +219,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .replace-info p{font-size:13px;margin-top:6px;}
 .replace-links{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;}
 .replace-links a{color:var(--theme-brand-surface);font-weight:600;font-size:12px;}
+
+/* Colecciones de apariencia: acceso directo a las 64 paletas sin alargar el diálogo. */
+.palette-grid{max-height:min(360px,45dvh);overflow:auto;align-content:start;padding:3px;margin-left:-3px;margin-right:-3px;scrollbar-width:thin;}
+.palette-group-title{grid-column:1/-1;font-size:12px;line-height:1.4;color:var(--theme-brand-surface);margin:8px 0 0;padding:6px 0 2px;border-top:1px solid var(--theme-border);}
+.palette-group-title:first-child{border-top:0;margin-top:0;padding-top:0;}
+.palette-stripes{height:30px;}
+.palette-tile:hover{border-color:var(--theme-primary);background:var(--theme-tint);color:var(--theme-on-tint);}
+.palette-grid:focus-visible{outline:2px solid var(--theme-brand-surface);outline-offset:2px;}
